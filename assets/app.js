@@ -32,19 +32,24 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
+  /* 内联事件处理器里的 JS 字符串：必须先 JSON.stringify 成 JS 字面量，
+     再 esc 成 HTML 属性。只 esc 不够——&#39; 会被 HTML 解码回 '，从而逃逸 JS 字符串。 */
+  function jsAttr(v) {
+    return esc(JSON.stringify(String(v == null ? '' : v)));
+  }
   /* 富文本渲染：先整体转义，再放行一组受控的强调标签。
      为什么需要它：人工核校的内容里会故意写 <b> 来强调关键数字，
      直接 esc() 会把 <b> 显示成文字（页面出现过一整屏的「<b>…</b>」）。
      为什么仍然安全：转义在先，所以无法注入属性或脚本；
      只有 <b> <i> <em> <strong> <br> 这几个无属性风险的标签会被还原。 */
-  var RICH_OK = /&lt;\/?(?:b|i|em|strong|br)\s*&gt;/gi;
+  var RICH_OK = /&lt;(\/?)(b|i|em|strong|br)\s*(\/?)&gt;/gi;
   function richText(s) {
     if (s == null) return '';
-    return esc(s).replace(RICH_OK, function (tag) {
-      // </b> 等闭合标签带斜杠；去掉斜杠即得标签名，统一小写输出
-      var m = /^&lt;(\/?)([a-z]+)\s*&gt;$/i.exec(tag);
-      return m ? '<' + m[2].toLowerCase() + '>' : '';
-    }).replace(/&lt;br\s*&gt;/gi, '<br>');
+    return esc(s).replace(RICH_OK, function (tag, slash, name, selfClose) {
+      var n = String(name).toLowerCase();
+      if (n === 'br') return '<br>';
+      return '<' + (slash ? '/' : '') + n + '>';
+    });
   }
   function fmt(v, d) {
     if (v == null || isNaN(v)) return '—';
@@ -174,7 +179,14 @@
     var t = (o && typeof o === 'object') ? itemTime(o) : parseWhen(o);
     if (!t) return { s: 'stale', name: '时间未知', when: '—' };
     var mins = (Date.now() - t.getTime()) / 60000;
-    var s = mins < 20 ? 'live' : (mins < 720 ? 'delayed' : 'stale');
+    // 休市时，"上周五收盘"就是最新、最正确的数据，不该报红字"已过时"。
+    // 周末/假日：数据时间在 4 天内（周五收盘 → 周一仍在窗口内）视为最新收盘。
+    var st = marketState();
+    if (st.dot === 'closed' && mins >= 0 && mins < 5760) {
+      return { s: 'closed', name: '最新收盘（休市）',
+               when: mins < 1440 ? Math.floor(mins / 60) + ' 小时前' : Math.floor(mins / 1440) + ' 天前' };
+    }
+    var s = mins < 15 ? 'live' : (mins < 720 ? 'delayed' : 'stale');
     var name = { live: '实时', delayed: '延迟', stale: '已过时' }[s];
     var when = mins < 60 ? Math.round(mins) + ' 分钟前'
       : mins < 1440 ? (mins / 60).toFixed(1) + ' 小时前'
@@ -258,20 +270,17 @@
     }
     if (m === 1) {
       if (d === 1) return '元旦';
+      if (d === 2 && dow === 1 && new Date(Date.UTC(y, 0, 1)).getUTCDay() === 0) return '元旦(观察日)';
       if (d === nthWeekday(1, 1, 3)) return '马丁路德金日';
       if (dow === 1 && d >= 15 && d <= 21) return 'MLK日(顺延)';
     }
     if (m === 2 && d === nthWeekday(2, 1, 3)) return '总统日';
-    // 耶稣受难日 = 复活节前两天。复活节必在 3/22–4/25，
-    // 故只有两种跨月情形：受难日落在 3 月（复活节 4/1）或 4 月（复活节 3/31 极少见）。
+    // 耶稣受难日 = 复活节前两天。统一做日期减法，不手写 3/30、3/31——
+    // 复活节 4/1 时受难日是 3/30，复活节 3/31 时是 3/29，手写分支必错。
     var e = easter(y);
-    if (e.m === 4) {
-      if (m === 4 && d === e.d - 2) return '耶稣受难日';
-      if (m === 3 && d === 31 && e.d === 1) return '耶稣受难日';
-    } else if (e.m === 3) {
-      if (m === 3 && d === e.d - 2) return '耶稣受难日';
-      if (m === 4 && d === 1 && e.d === 31) return '耶稣受难日';
-    }
+    var goodFri = new Date(Date.UTC(y, e.m - 1, e.d));
+    goodFri.setUTCDate(goodFri.getUTCDate() - 2);
+    if (m === goodFri.getUTCMonth() + 1 && d === goodFri.getUTCDate()) return '耶稣受难日';
 
     if (m === 5 && d === lastWeekdayMonday(y, 5)) return '阵亡将士纪念日';
     if (m === 6) {
@@ -291,12 +300,29 @@
       if (d === 25) return '圣诞';
       if (d === 24 && dow === 5) return '圣诞(观察日)';   // 12/25 落在周六 → 12/24 休市
       if (d === 26 && dow === 1) return '圣诞(观察日)';
+      // 元旦落周六（次年 1/1 周六）时，12/31 周五休市；落周日则 1/2 周一休市（在下一年分支处理）
+      if (d === 31 && dow === 5 && new Date(Date.UTC(y + 1, 0, 1)).getUTCDay() === 6) return '元旦(观察日)';
     }
     return null;
     function lastWeekdayMonday(yy, mm) {
       var last = new Date(Date.UTC(yy, mm, 0)).getUTCDate();   // 当月最后一天
       var wd = new Date(Date.UTC(yy, mm - 1, last)).getUTCDay();
       return last - ((wd + 6) % 7);   // 回退到周一
+    }
+  }
+  /* NYSE 半日市（美东 13:00 收盘）：感恩节次日、12/24、7/3（落在周末则不算）。
+     用于把 marketState 的盘中/盘后分界从 16:00 改成 13:00。 */
+  function isHalfDay(y, m, d) {
+    var dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+    if (dow === 0 || dow === 6) return false;
+    if (m === 11 && d === nthWeekdayOf(y, 11, 4, 4) + 1) return true;
+    if (m === 12 && d === 24) return true;
+    if (m === 7 && d === 3) return true;
+    return false;
+    function nthWeekdayOf(yy, mm, dow2, n) {
+      var first = new Date(Date.UTC(yy, mm - 1, 1));
+      var off = (dow2 - first.getUTCDay() + 7) % 7;
+      return 1 + off + (n - 1) * 7;
     }
   }
   /* 复活节日期（Meeus 算法）—— 返回 {m, d}，用于推算耶稣受难日 */
@@ -331,13 +357,16 @@
     var hol = nyHoliday(p.y, p.m, p.d);
     if (hol) return { dot: 'closed', text: '休市', note: hol + '休市' };
     var mins = p.hh * 60 + p.mm;
-    if (mins >= 570 && mins < 960) {          // 09:30–16:00 盘中
-      return { dot: 'live', text: '盘中', note: '美东交易时段（09:30–16:00）' };
+    var half = isHalfDay(p.y, p.m, p.d);
+    var closeMin = half ? 780 : 960;          // 半日市 13:00(780) 收盘
+    var session = half ? '09:30–13:00（半日市）' : '09:30–16:00';
+    if (mins >= 570 && mins < closeMin) {     // 09:30–收盘 盘中
+      return { dot: 'live', text: '盘中', note: '美东交易时段（' + session + '）' };
     }
     if (mins >= 240 && mins < 570) {          // 04:00–09:30 盘前
       return { dot: 'delayed', text: '盘前', note: '盘前交易时段，价差较大' };
     }
-    if (mins >= 960 && mins < 1200) {         // 16:00–20:00 盘后
+    if (mins >= closeMin && mins < closeMin + 240) {  // 收盘后 4 小时盘后
       return { dot: 'delayed', text: '盘后', note: '盘后交易时段，流动性下降' };
     }
     return { dot: 'closed', text: '已收盘', note: '非交易时段，展示的是最近收盘数据' };
@@ -350,15 +379,22 @@
      修正：只接受带年份的条目；无年份/无法解析的不参与选取（仍在关注清单正常展示）。
      「收盘」类事件按 21:30 而非 00:00 计入，否则提前一整天被当成「下次事件」。 */
   function nextEvent() {
-    var y = new Date().getFullYear();
+    var now = new Date();
+    var y = now.getFullYear();
+    var today0 = new Date(y, now.getMonth(), now.getDate()).getTime();
     var best = null;
     (WATCH_LIST || []).forEach(function (w) {
       var s = String(w.date || '');
-      var m = s.match(/(\d{4})[年-](\d{1,2})月(\d{1,2})[日]?/);
-      if (!m) return;                                  // 无明确年月日 → 不参与
-      if (+m[1] !== y) return;                          // 非本年 → 不参与
-      var d = new Date(+m[1], +m[2] - 1, +m[3], 9, 30, 0);
-      if (/收盘/.test(s)) d.setHours(21, 30, 0, 0);      // 收盘类按北京时间 21:30
+      // 同时认 ISO(2026-12-08)、中文(2027年1月10日)和 MM-DD(12-08)
+      var m = s.match(/(?:(\d{4})[年\-\/])?(\d{1,2})[月\-\/](\d{1,2})/);
+      if (!m) return;
+      var yy = m[1] ? +m[1] : y;
+      var mo = +m[2], dd = +m[3];
+      if (mo < 1 || mo > 12 || dd < 1 || dd > 31) return;
+      var d = new Date(yy, mo - 1, dd, 9, 30, 0);
+      // 无年份且日期已过 → 顺延到明年（例如今天是 11-30，清单写着 01-10）
+      if (!m[1] && d.getTime() < today0) d = new Date(yy + 1, mo - 1, dd, 9, 30, 0);
+      if (/收盘/.test(s)) d.setHours(21, 30, 0, 0);
       if (d.getTime() > Date.now() && (!best || d < best.d)) best = { d: d, w: w };
     });
     return best;
@@ -450,7 +486,7 @@
     var ust = findMacro('ust10');
     var oil = (M.commodities || []).filter(function (x) { return x.key === 'hf_OIL'; })[0];
     var adv = scoreMarket();
-    var pos = Math.max(20, Math.min(85, 50 + adv.score * 6));
+    var pos = posOf(adv.score);
 
     $('hero').innerHTML = '<div class="hero">'
       + '<div class="kicker">一句话核心矛盾</div>'
@@ -529,29 +565,83 @@ var PLAYBOOK = [
   {
     "k": "1",
     "name": "纳指100（QQQ）",
+    "ticker": "usNDX",
     "price": "26,726.39（11-27收盘 +2.61%）",
+    "levels": [
+      {
+        "p": 28800,
+        "dir": "up",
+        "act": "买首笔（收站）"
+      },
+      {
+        "p": 29500,
+        "dir": "up",
+        "act": "减1/3（已持仓）"
+      },
+      {
+        "p": 30500,
+        "dir": "up",
+        "act": "再减1/3（已持仓）"
+      },
+      {
+        "p": 24970,
+        "dir": "down",
+        "act": "清仓（已持仓）"
+      }
+    ],
     "now": "半日市收26726.39涨2.61%、周涨6.68%，仍低于28800差7.8%；VIX23.81为11-28早读数。",
     "buy": "不追单日反弹。NDX收站28800且VIX回18下买首笔；半日市冲高不算。",
     "sell": "已持仓：站29500减1/3、30500再减1/3；没到29500不动。",
-    "stop": "收破28800降到半仓；收破24970（11-25盘中低）清仓。",
+    "stop": "已持仓才减仓：收破24970（11-25盘中低）清仓。买入触发价不是止损价——没持仓就无需减。",
     "warn": "反弹未确认；美债收益率同日上行。"
   },
   {
     "k": "2",
     "name": "半导体（SOXX）",
+    "ticker": "SOXX",
     "price": "134.07（11-27收盘 +4.76%，RSI 48.6）",
+    "levels": [
+      {
+        "p": 130.86,
+        "dir": "up",
+        "act": "买（连3天站上）"
+      },
+      {
+        "p": 136.61,
+        "dir": "up",
+        "act": "减1/3（已持仓）"
+      },
+      {
+        "p": 118.18,
+        "dir": "down",
+        "act": "清仓（已持仓）"
+      }
+    ],
     "now": "收134.07涨4.76%，站上5日线130.86；RSI48.6，10日线136.61仍未收复。",
     "buy": "连续3天收盘站130.86且NDX站28800再买；目前第1天，别追。",
     "sell": "已持仓：反弹到136.61附近减1/3；NDX站29500再减1/3。",
-    "stop": "收破118.18（11-25盘中低）清仓；破130.86先减半。",
+    "stop": "已持仓才减仓：收破118.18（11-25盘中低）清仓。130.86是买入触发，不是止损。",
     "warn": "20日线数据失真别用；存储领涨不等于趋势反转。"
   },
   {
     "k": "3",
     "name": "SQQQ（3倍做空纳指100）",
+    "ticker": "SQQQ",
     "price": "45.76（11-27收盘 -7.74%，RSI 47.9）",
+    "levels": [
+      {
+        "p": 49.51,
+        "dir": "up",
+        "act": "买（站回并守住）"
+      },
+      {
+        "p": 45.76,
+        "dir": "down",
+        "act": "现价参考"
+      }
+    ],
     "now": "3倍反向。收45.76跌7.74%，RSI47.9、5日线49.51在上方。",
-    "buy": "不在NDX反弹日追空。NDX再破24970，或SQQQ站回49.51并守住再谈。",
+    "buy": "不在NDX反弹日追空。SQQQ站回49.51并守住，或NDX再破24970再谈。",
     "sell": "NDX站28800平一半、站29500全平；或SQQQ单日再涨超3%先减。",
     "stop": "NDX收站30500全平；或买价回撤10%全平。",
     "warn": "3倍杠杆日损耗大；半日市波动不代表趋势。"
@@ -878,7 +968,9 @@ function marketSection() {
       else if (nd.percentile > 70) { sc -= 1; reasons.push('纳指波动分位 ' + nd.percentile + '%（高波动）→ −1'); }
       else reasons.push('纳指波动分位 ' + nd.percentile + '%（中性）→ 0');
     } else { missing.push('纳指波动分位'); }
-    var ix = (M.indices || [])[0];
+    // 必须按 key 找纳指：indices[0] 依赖抓取顺序，NDX 抓取失败时会变成道指/标普，
+    // 拿别的指数算 52 周位置却仍写"纳指"，是静默失真。
+    var ix = (M.indices || []).filter(function (z) { return z.key === 'usNDX'; })[0];
     if (ix && ix.high52 && ix.value) {
       // 用「在 52 周区间中的位置」而非「距高点百分比」：
       // 后者的分母是高点，对高位指数恒趋近 0，只在「是否新高」一个点上跳变，区分度极低。
@@ -924,10 +1016,22 @@ function marketSection() {
         return '<span class="miss-flag">' + esc(k) + ' 数据缺失，本次不计分</span>';
       }));
     }
+    // B9：整体数据时效应进入信号有效性。休市期间"上周五收盘"是正常的最新数据，豁免。
+    var asOf = M.asOf ? parseWhen(String(M.asOf).slice(0, 10)) : null;
+    var stNow = marketState();
+    var overallStale = false;
+    if (asOf && stNow.dot !== 'closed') {
+      var ageH = (Date.now() - asOf.getTime()) / 3600000;
+      if (ageH > 24) {
+        overallStale = true;
+        reasons.push('<span class="miss-flag">行情整体距今 ' + ageH.toFixed(0) + ' 小时且处于交易时段，只给区间不给单点</span>');
+      }
+    }
     return {
       score: sc, reasons: reasons, missing: missing,
-      // 信号不完整时收窄建议区间，避免用残缺信号给出精确仓位
-      partial: missing.length > 0,
+      // 信号不完整或整体过期时收窄建议区间，避免给出看似精确的仓位
+      partial: missing.length > 0 || overallStale,
+      overallStale: overallStale,
       total: 6
     };
   }
@@ -940,9 +1044,20 @@ function marketSection() {
     return out;
   }
 
+  /* B10：分数→仓位查表。原线性公式 50+score*6 在 score=-5/-6/-7 三档都塌到 20%，
+     21% 的分数区间无法区分。查表保证每档不同，且 score=-3 仍为 32%（与 A1 验收一致）。 */
+  var POS_LADDER = {
+    '-7': 12, '-6': 16, '-5': 20, '-4': 26, '-3': 32, '-2': 38, '-1': 44,
+    '0': 50, '1': 56, '2': 62, '3': 68, '4': 74, '5': 80, '6': 85
+  };
+  function posOf(score) {
+    var s = Math.max(-7, Math.min(6, score || 0));
+    return POS_LADDER[String(s)] != null ? POS_LADDER[String(s)] : 50;
+  }
+
   function adviceBlock() {
     var r = scoreMarket();
-    var pos = Math.max(20, Math.min(85, 50 + r.score * 6));
+    var pos = posOf(r.score);
 
     var label = pos >= 70 ? '偏进攻' : pos >= 58 ? '中性偏多' : pos >= 45 ? '均衡' : pos >= 35 ? '偏防御' : '防守';
     var col = pos >= 58 ? 'ok' : pos >= 45 ? '' : 'risk';
@@ -952,6 +1067,10 @@ function marketSection() {
       act = '<b>本次不给出仓位建议</b>：' + r.missing.length + ' 项信号缺失（'
         + esc(r.missing.join('、')) + '）。宁可不给建议，也不要用残缺信号算出一个看起来精确的仓位。'
         + '请先确认 <code>refresh.py</code> 是否正常执行。';
+    } else if (r.overallStale) {
+      var lo = Math.max(12, pos - 12), hi = Math.min(85, pos + 12);
+      act = '<b>只给区间 ' + lo + '%–' + hi + '%，不给单点数字</b>：行情整体过期，'
+        + '按当前分数只能判断大致方向。先跑一次 <code>refresh.py</code> 再谈具体仓位。';
     } else {
       act = '<b>规则给出的目标仓位 ' + pos.toFixed(0) + '%</b>：这是按 6 个信号算出的参考上限，'
         + '不是让你马上调到这个数。实际加减仓，请对照下方「现在能不能动手」三张卡的价位门槛执行。';
@@ -963,18 +1082,38 @@ function marketSection() {
         + '仓位建议的可信度相应下降。若缺失项超过一半，请把上方「市场温度分」仅当作参考，不要直接照着调仓。</p>'
       : '';
 
+    // C1：把百分比换算成钱。本金与"单笔最多亏本金几%"存本机浏览器。
+    var capital = parseFloat(LS.get('capital', 0)) || 0;
+    var riskPct = parseFloat(LS.get('riskPct', 2)) || 2;
+    var money = '';
+    if (capital > 0) {
+      var alloc = capital * pos / 100;
+      var loss = alloc * 0.12;                       // 按 -12% 硬止损反算单笔最大亏损
+      var lossPctOfCapital = capital ? loss / capital * 100 : 0;
+      money = '<div class="callout" style="margin-top:10px">'
+        + '<b>换成钱：</b>本金 $' + fmt(capital, 0) + ' × ' + pos.toFixed(0) + '% ≈ <b>$' + fmt(alloc, 0) + '</b>。'
+        + '这笔若跌 12% 止损，亏 $' + fmt(loss, 0) + '，占本金 ' + lossPctOfCapital.toFixed(1) + '%'
+        + (lossPctOfCapital > riskPct ? '（<span class="up">超过你设的 ' + riskPct + '% 上限，需减仓</span>）'
+                                     : '（在 ' + riskPct + '% 上限内）') + '。</div>';
+    }
+    var inputs = '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:12.5px;color:var(--text-2)">'
+      + '本金 $<input id="c-cap" type="number" min="0" step="1000" value="' + esc(capital || '') + '" placeholder="如 100000" onchange="App.setCapital(this.value)" style="width:110px">'
+      + '单笔最多亏本金 <input id="c-risk" type="number" min="0.1" max="20" step="0.5" value="' + esc(riskPct) + '" onchange="App.setRiskPct(this.value)" style="width:62px">% '
+      + '<span style="color:var(--text-3)">（只存本机，不上传）</span></div>';
+
     return '<div class="advice">'
       + '<div class="top"><div class="big">' + pos.toFixed(0) + '%<small> 参考仓位</small></div>'
       + '<span class="pill info">' + label + '</span>'
       + '<span class="pill grey">市场温度分 ' + (r.score > 0 ? '+' : '') + r.score + '</span>'
       + '</div>'
       + '<div class="pos"><div class="pos-bar"><i style="width:' + pos + '%"></i></div>'
-      + '<div class="scale"><span>20% 防守</span><span>50% 均衡</span><span>85% 进攻</span></div></div>'
+      + '<div class="scale"><span>12% 防守</span><span>50% 均衡</span><span>85% 进攻</span></div></div>'
+      + inputs + money
       + '<div class="callout ' + col + '" style="margin:14px 0 0">' + act + '</div>'
       + partialNote
       + '<ul>' + r.reasons.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>'
       + '<p style="font-size:12.5px;color:var(--text-2);margin-top:10px">'
-      + '基准仓位 50%，每个信号 ±6 分对应 ±6 个百分点，上限 85%、下限 20%。规则透明，可自行核对。</p>'
+      + '分数按查表映射：−3 分 = 32%，−7 分 = 12%，0 分 = 50%，最高 85%。每档不同，规则透明可核对。</p>'
       + '</div>';
   }
 
@@ -989,16 +1128,34 @@ function marketSection() {
     if (!box) return;
     box.innerHTML = '<div class="card" style="margin-bottom:12px;border-left:4px solid var(--warn)">'
       + '<h3 style="margin:0 0 6px;font-size:15px">现在能不能动手：纳指 / 半导体 / SQQQ</h3>'
-      + '<p style="margin:0;font-size:13px;color:var(--text-2)">三张卡各回答四件事：结论、怎么买、怎么止盈、止损。'
-      + '价位全部来自本页行情数据与本站既有门槛（29,500 / 28,800 / 30,500 等），不是预测，也不是投资建议。</p></div>'
+      + '<p style="margin:0;font-size:13px;color:var(--text-2)">三张卡各回答五件事：结论、怎么买、怎么止盈、止损、注意。'
+      + '价位全部来自本页行情数据与本站既有门槛（29,500 / 28,800 / 30,500 等），不是预测，也不是投资建议。'
+      + '<br>名词：<b>SOXX</b> 是半导体 ETF（一篮子芯片股，不是单只股票）；'
+      + '<b>SQQQ</b> 是 3 倍做空纳指，波动会放大且有每日损耗，不适合长期拿；'
+      + '<b>HV20 分位 78%</b> 意思是当前波动比过去 250 天里 78% 的时间都高，不是说要跌 78%。</p></div>'
       + PLAYBOOK.map(function (x, i) {
+        var live = (M.stocks || []).filter(function (z) { return z.ticker === x.ticker; })[0];
+        var px = live ? live.value : null;
+        if (!px && x.ticker === 'usNDX') {
+          var ni = (M.indices || []).filter(function (z) { return z.key === 'usNDX'; })[0];
+          px = ni ? ni.value : null;
+        }
+        var lv = (x.levels || []).map(function (l) {
+          if (px == null || !l.p) return '';
+          var hit = l.dir === 'up' ? (px >= l.p) : (px <= l.p);
+          var gap = ((l.p / px - 1) * 100).toFixed(1);
+          var tag = hit ? '<span class="pill down">已触发</span>'
+            : '<span class="pill grey">距 ' + gap + '%</span>';
+          return '<div class="lv">' + tag + ' <b>' + fmt(l.p) + '</b> ' + esc(l.act) + '</div>';
+        }).join('');
         return '<div class="thing"><div class="hd"><span class="rk">' + (i + 1) + '</span>'
           + '<div class="tt">' + esc(x.name) + ' · ' + esc(x.price) + '</div></div><div class="bd">'
-          + '<div class="row"><b>结论</b><p>' + x.now + '</p></div>'
-          + '<div class="row c"><b>怎么买</b><p>' + x.buy + '</p></div>'
-          + '<div class="row b"><b>止盈</b><p>' + x.sell + '</p></div>'
-          + '<div class="row"><b>止损</b><p>' + x.stop + '</p></div>'
-          + '<div class="row v"><b>注意</b><p>' + x.warn + '</p></div>'
+          + (lv ? '<div class="lvbox">' + lv + '</div>' : '')
+          + '<div class="row"><b>结论</b><p>' + richText(x.now) + '</p></div>'
+          + '<div class="row c"><b>怎么买</b><p>' + richText(x.buy) + '</p></div>'
+          + '<div class="row b"><b>止盈</b><p>' + richText(x.sell) + '</p></div>'
+          + '<div class="row"><b>止损</b><p>' + richText(x.stop) + '</p></div>'
+          + '<div class="row v"><b>注意</b><p>' + richText(x.warn) + '</p></div>'
           + '</div></div>';
       }).join('');
   }
@@ -1008,10 +1165,10 @@ function marketSection() {
       return '<div class="thing">'
         + '<div class="hd"><span class="rk">' + (i + 1) + '</span><div class="tt">' + esc(x.t) + '</div></div>'
         + '<div class="bd">'
-        + '<div class="row"><b>发生了什么</b><p>' + x.a + '</p></div>'
-        + '<div class="row b"><b>为什么重要</b><p>' + x.b + '</p></div>'
-        + '<div class="row c"><b>接下来关注</b><p>' + x.c + '</p></div>'
-        + (x.v ? '<div class="row v"><b>可证伪验证点</b><p>' + x.v + '</p></div>' : '')
+        + '<div class="row"><b>发生了什么</b><p>' + esc(x.a) + '</p></div>'
+        + '<div class="row b"><b>为什么重要</b><p>' + esc(x.b) + '</p></div>'
+        + '<div class="row c"><b>接下来关注</b><p>' + esc(x.c) + '</p></div>'
+        + (x.v ? '<div class="row v"><b>可证伪验证点</b><p>' + esc(x.v) + '</p></div>' : '')
         + '</div></div>';
     }).join('');
   }
@@ -1021,9 +1178,9 @@ function marketSection() {
      ============================================================ */
   function logic() {
     function block(title, arr, cls2) {
-      return '<div class="card"><h3 style="margin:0 0 10px;font-size:15px">' + title + '</h3>'
+      return '<div class="card"><h3 style="margin:0 0 10px;font-size:15px">' + esc(title) + '</h3>'
         + '<ul style="margin:0;padding-left:18px;font-size:13.5px;color:var(--text-2)' + (cls2 || '') + '">'
-        + arr.map(function (x) { return '<li style="margin-bottom:7px">' + x + '</li>'; }).join('')
+        + arr.map(function (x) { return '<li style="margin-bottom:7px">' + richText(x) + '</li>'; }).join('')
         + '</ul></div>';
     }
     var flowDate = (M.asOf || '').slice(0, 10);
@@ -1037,7 +1194,7 @@ function marketSection() {
       '<div class="card" style="border-left:4px solid var(--warn)">'
       + '<h3 style="margin:0 0 10px;font-size:15px">新手提示</h3>'
       + '<ul style="margin:0;padding-left:18px;font-size:13.5px;color:var(--text-2)">'
-      + TRADE_LOGIC.tips.map(function (x) { return '<li style="margin-bottom:7px">' + x + '</li>'; }).join('')
+      + TRADE_LOGIC.tips.map(function (x) { return '<li style="margin-bottom:7px">' + richText(x) + '</li>'; }).join('')
       + '</ul></div>';
   }
 
@@ -1089,9 +1246,14 @@ function marketSection() {
     if (!rows.length) { $('vtrack').innerHTML = ''; return; }
 
     var done = rows.filter(function (r) { return marks[r.id]; }).length;
+    var okN = rows.filter(function (r) { return marks[r.id] === 'ok'; }).length;
+    var noN = rows.filter(function (r) { return marks[r.id] === 'no'; }).length;
+    var judged = okN + noN;
+    var hit = judged ? Math.round(okN / judged * 100) + '%' : '—';
     var h = '<div class="card"><div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:12px">'
       + '<h3 style="margin:0;font-size:15px;font-weight:650">验证点追踪表</h3>'
       + '<span class="pill grey">已标记 ' + done + ' / ' + rows.length + '</span>'
+      + '<span class="pill info">命中率 ' + hit + '（对 ' + okN + ' / 错 ' + noN + '）</span>'
       + '<span style="font-size:12.5px;color:var(--text-3)">'
       + '判断写出来就必须能被证伪——三个月后回看这张表，比任何观点都值钱</span></div>'
       + '<div class="tbl-scroll"><table class="tbl vtbl">'
@@ -1102,14 +1264,14 @@ function marketSection() {
         : m === 'no' ? '<span class="pill up">被证伪</span>'
         : '<span class="pill grey">未验证</span>';
       h += '<tr><td class="st">' + badge
-        + '<select style="margin-top:6px;width:100%" onchange="App.markVerify(\'' + esc(r.id) + '\',this.value)">'
+        + '<select style="margin-top:6px;width:100%" onchange="App.markVerify(' + jsAttr(r.id) + ',this.value)">'
         + '<option value=""' + (m === '' ? ' selected' : '') + '>未验证</option>'
         + '<option value="ok"' + (m === 'ok' ? ' selected' : '') + '>已验证</option>'
         + '<option value="no"' + (m === 'no' ? ' selected' : '') + '>被证伪</option>'
         + '</select></td>'
         + '<td class="src-td" style="font-size:12.5px;color:var(--text-3)">' + esc(r.src) + '</td>'
         + '<td><b style="font-size:13px">' + esc(r.title) + '</b>'
-        + '<div style="font-size:12.5px;color:var(--text-2);margin-top:4px">' + r.v + '</div></td></tr>';
+        + '<div style="font-size:12.5px;color:var(--text-2);margin-top:4px">' + richText(r.v) + '</div></td></tr>';
     });
     h += '</tbody></table></div>'
       + '<div style="font-size:12.5px;color:var(--text-3);margin-top:10px">'
@@ -1176,8 +1338,8 @@ function marketSection() {
       return '<div class="wl ' + (x.hi === 'hi' ? 'hi' : x.hi === 'md' ? 'md' : '') + '">'
         + '<div class="dt">' + esc(x.date) + '　·　' + esc(x.tag) + '</div>'
         + '<div class="tt">' + esc(x.t) + '</div>'
-        + '<div class="bd"><b>为什么重要：</b>' + x.w + '</div>'
-        + '<div class="ac"><b>影响与应对：</b>' + x.a + '</div>'
+        + '<div class="bd"><b>为什么重要：</b>' + richText(x.w) + '</div>'
+        + '<div class="ac"><b>影响与应对：</b>' + richText(x.a) + '</div>'
         + (x.priced ? '<div class="ac pr"><b>已定价程度：</b>' + esc(x.priced) + '</div>' : '')
         + (x.asym ? '<div class="ac as"><b>非对称性：</b>' + esc(x.asym) + '</div>' : '')
         + '</div>';
@@ -1262,35 +1424,36 @@ function marketSection() {
   /* 动态注入 three.js（约167KB gzip）。原实现用 async 放在首屏，
      虽不阻塞解析，但仍与 data/*.js 争抢同一段带宽，把①的渲染推迟。
      改为地球真正进入视口时才加载 —— 那是用户滚到第8屏之后的事。 */
-  var THREE_CDN = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js';
+  /* 只用本地 vendor，无 CDN 回退：外部脚本源是全站唯一的可写注入面，
+     且国内网络下 jsDelivr 常超时，兜底只会让用户白等 16 秒。
+     本地加载失败即降级为 2D，不再等待。 */
   function loadThree(cb) {
     if (typeof window.THREE !== 'undefined') return cb(true);
-    var settled = false;
-    function finish(ok) { if (!settled) { settled = true; cb(ok); } }
-    function inject(src, onErr) {
-      var s = document.createElement('script');
-      s.async = true;
-      s.onload = function () { finish(typeof window.THREE !== 'undefined'); };
-      /* 注意：本地脚本加载失败时不能立刻 finish —— 否则下面 8 秒的
-         CDN 兜底分支永远走不到。先标记失败，等兜底。 */
-      s.onerror = function () { if (onErr) onErr(); };
-      s.src = src;
-      document.head.appendChild(s);
-      return s;
-    }
-    // 先试本地（离线可用）
-    inject('assets/vendor/three.min.js', function () { /* 失败则交给下面的定时兜底 */ });
-    setTimeout(function () {
-      if (settled) return;
-      if (typeof window.THREE !== 'undefined') return finish(true);
-      // 本地超时/失败 → 换 CDN 再给一次机会
-      inject(THREE_CDN, function () { finish(false); });
-      setTimeout(function () { finish(typeof window.THREE !== 'undefined'); }, 8000);
-    }, 8000);
+    var s = document.createElement('script');
+    s.async = true;
+    s.onload = function () { cb(typeof window.THREE !== 'undefined'); };
+    s.onerror = function () { console.warn('three.js 加载失败，地球降级为 2D'); cb(false); };
+    s.src = 'assets/vendor/three.min.js';
+    document.head.appendChild(s);
   }
 
   var TYPE_LABEL = { conflict: '冲突', talk: '会谈', policy: '政策', macro: '宏观' };
   var TYPE_HEX = { conflict: '#E08A8A', talk: '#8FB4D8', policy: '#BBA9D4', macro: '#DCA96B' };
+  /* 数据来自人工维护的 events.js，仍要走白名单：'constructor' 会从原型链取到函数。 */
+  function typeOf(map, t, fallback) {
+    return Object.prototype.hasOwnProperty.call(map, t) ? map[t] : fallback;
+  }
+  function levelOf(v) {
+    var n = parseInt(v, 10);
+    return isNaN(n) ? 0 : Math.max(0, Math.min(5, n));
+  }
+  /* 只放行 http/https 链接，javascript: 之类渲染成纯文本。 */
+  function safeUrl(u) {
+    try {
+      var x = new URL(String(u), location.href);
+      return (x.protocol === 'http:' || x.protocol === 'https:') ? x.href : null;
+    } catch (e) { return null; }
+  }
 
   function worldSection() {
     var items = EV.items || [];
@@ -1304,13 +1467,16 @@ function marketSection() {
     }
     $('evt-count').textContent = '共 ' + items.length + ' 条 · 关注 ' + Object.keys(follow).length + ' 条';
     $('evt-list').innerHTML = list.length ? list.map(function (e) {
+      var hex = typeOf(TYPE_HEX, e.type, '#8A8F98');
+      var lab = typeOf(TYPE_LABEL, e.type, '其他');
+      var lvl = levelOf(e.level);
       return '<div class="evt" data-id="' + esc(e.id) + '">'
-        + '<div class="t"><span class="dot" style="background:' + TYPE_HEX[e.type] + '"></span>'
+        + '<div class="t"><span class="dot" style="background:' + hex + '"></span>'
         + '<span>' + esc(e.title) + '</span></div>'
-        + '<div class="m"><span class="pill grey">' + TYPE_LABEL[e.type] + '</span>'
-        + '<span>' + esc(e.region) + '</span><span>影响 ' + e.level + '/5</span>'
+        + '<div class="m"><span class="pill grey">' + lab + '</span>'
+        + '<span>' + esc(e.region) + '</span><span>影响 ' + lvl + '/5</span>'
         + '<span>更新 ' + esc(e.updated) + '</span>'
-        + '<span class="star" onclick="event.stopPropagation();App.toggleFollow(\'' + esc(e.id) + '\')">'
+        + '<span class="star" onclick="event.stopPropagation();App.toggleFollow(' + jsAttr(e.id) + ')">'
         + (follow[e.id] ? '★ 已关注' : '☆ 关注') + '</span></div></div>';
     }).join('') : '<div style="font-size:13px;color:var(--text-2);padding:12px 0">没有匹配的事件。点「只看我关注的」可切回全部。</div>';
 
@@ -1369,13 +1535,16 @@ function marketSection() {
     });
 
     var follow = LS.get('follow', {});
+    var hex = typeOf(TYPE_HEX, e.type, '#8A8F98');
+    var lab = typeOf(TYPE_LABEL, e.type, '其他');
+    var lvl = levelOf(e.level);
     var h = '<div class="card">'
       + '<div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap">'
-      + '<span class="pill" style="background:' + TYPE_HEX[e.type] + '1a;color:' + TYPE_HEX[e.type] + '">' + TYPE_LABEL[e.type] + '</span>'
+      + '<span class="pill" style="background:' + hex + '1a;color:' + hex + '">' + lab + '</span>'
       + '<span class="pill grey">' + esc(e.region) + '</span>'
-      + '<span class="pill ' + (e.level >= 5 ? 'up' : e.level >= 4 ? 'warn' : 'grey') + '">影响等级 ' + e.level + '/5</span>'
+      + '<span class="pill ' + (lvl >= 5 ? 'up' : lvl >= 4 ? 'warn' : 'grey') + '">影响等级 ' + lvl + '/5</span>'
       + '<span class="pill grey">更新 ' + esc(e.updated) + '</span>'
-      + '<button class="mini ' + (follow[e.id] ? '' : 'ghost') + '" style="margin-left:auto" onclick="App.toggleFollow(\'' + esc(e.id) + '\')">'
+      + '<button class="mini ' + (follow[e.id] ? '' : 'ghost') + '" style="margin-left:auto" onclick="App.toggleFollow(' + jsAttr(e.id) + ')">'
       + (follow[e.id] ? '★ 取消关注' : '☆ 关注此事件') + '</button></div>'
       + '<h3 style="margin:12px 0 4px;font-size:17px">' + esc(e.title) + '</h3>'
       + '<div style="font-size:12.5px;color:var(--text-2)">' + esc(e.date) + '</div>';
@@ -1406,7 +1575,10 @@ function marketSection() {
     }
 
     h += '<div class="src">来源：' + (e.sources || []).map(function (s) {
-      return '<a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.name) + '</a>（' + esc(s.time) + '）';
+      var u = safeUrl(s.url);
+      var nm = esc(s.name);
+      return u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + nm + '</a>（' + esc(s.time) + '）'
+               : nm + '（链接已屏蔽）';
     }).join('　·　') + '</div></div>';
 
     $('evt-detail').innerHTML = h;
@@ -1435,6 +1607,15 @@ function marketSection() {
       var m = LS.get('vmark', {});
       if (val) m[id] = val; else delete m[id];
       LS.set('vmark', m);
+      verifyTrackSection();
+    },
+    setCapital: function (v) {
+      LS.set('capital', parseFloat(v) || 0);
+      if ($('m-advice')) $('m-advice').innerHTML = adviceBlock();
+    },
+    setRiskPct: function (v) {
+      LS.set('riskPct', parseFloat(v) || 2);
+      if ($('m-advice')) $('m-advice').innerHTML = adviceBlock();
     },
     toggleTheme: function () {
       var cur = document.documentElement.getAttribute('data-theme') || 'light';
