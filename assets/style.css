@@ -333,20 +333,20 @@ section { margin-top: var(--sp-4); scroll-margin-top: 68px; }
 @media (max-width: 640px) {
   .g2, .g4, .g6 { grid-template-columns: repeat(2, 1fr); }
   .wrap { padding: 0 14px 60px; }
-  .hdr { padding: 32px 0 28px; }
+  /* C2：手机首屏尽量矮。页头从 276px 压到 ~110px，把第一张卡顶上来。 */
+  .hdr { padding: 14px 0 12px; }
   .hdr-in { padding: 0 14px; }
   .nav-in { padding: 6px 8px; gap: 5px; }
   .card { padding: 16px; }
-  .hdr h1 { font-size: 20px; }
-  .hdr .sub { font-size: 12.5px; margin-top: 8px; }
-  .hdr .meta { margin-top: 12px; }
-  .hdr .meta span { padding: 3px 10px; font-size: 11px; }
-  .hdr-actions { width: 100%; }
-  .hdr-top { flex-direction: column; align-items: stretch; gap: 12px; }
-  .hdr-actions { display: flex; gap: 10px; flex-wrap: nowrap; justify-content: space-between; align-items: center; }
-  .view-toggle { flex: 1 1 auto; }
-  .view-toggle .vt { flex: 1 1 0; text-align: center; }
-  .theme-btn { flex: 0 0 auto; white-space: nowrap; }
+  .hdr h1 { font-size: 19px; }
+  .hdr .sub { display: none; }              /* 副标题挪到页脚含义已覆盖 */
+  .hdr .meta { margin-top: 8px; gap: 6px; }
+  .hdr .meta span { padding: 2px 8px; font-size: 10.5px; }
+  .hdr .meta span:last-child { display: none; } /* 数据源徽章挪页脚，不再占首屏 */
+  .hdr-top { flex-direction: row; align-items: flex-start; gap: 8px; }
+  .hdr-actions { width: auto; }
+  .view-toggle { display: none; }            /* 手机固定手机版，切换器只在桌面显示 */
+  .theme-btn { padding: 5px 9px; font-size: 11px; white-space: nowrap; }
 }
 /* 窄屏（≤430px，覆盖 iPhone SE/13mini/8）：仪表卡与四宫格降为单列。
    375px 下 .g2 双列的可用内容宽仅 134px，而 .gauge 所需约 162px，必然溢出。 */
@@ -981,6 +981,13 @@ html.force-desktop .form { grid-template-columns: repeat(4, 1fr); }
 html.force-desktop .kv { grid-template-columns: repeat(4, 1fr); }
 html.force-desktop .pos-row { grid-template-columns: 1.1fr .9fr .9fr .9fr 1fr auto; }
 html.force-desktop .pos-row .hide { display: flex !important; }
+/* 手机窄屏即使切了「电脑版」也不能把 6 列挤成每列 50px（中文竖排、数字截断） */
+@media (max-width: 560px) {
+  html.force-desktop .snap-grid { grid-template-columns: repeat(3, 1fr); }
+  html.force-desktop .g6 { grid-template-columns: repeat(2, 1fr); }
+  html.force-desktop .g4 { grid-template-columns: repeat(2, 1fr); }
+  html.force-desktop .wd-grid { grid-template-columns: 1fr !important; }
+}
 
 .hide { display: none !important; }
 .right { text-align: right; }
