@@ -33,6 +33,7 @@
 
 import json
 import math
+import os
 import re
 import sys
 import time
@@ -250,7 +251,9 @@ def realized_vol(closes, n):
     if len(closes) < n + 1:
         return None
     seg = closes[-(n + 1):]
-    rets = [math.log(seg[i] / seg[i - 1]) for i in range(1, len(seg)) if seg[i - 1] > 0]
+    rets = [math.log(seg[i] / seg[i - 1])
+            for i in range(1, len(seg))
+            if seg[i - 1] > 0 and seg[i] > 0]
     if len(rets) < 2:
         return None
     mu = sum(rets) / len(rets)
@@ -583,8 +586,16 @@ def main():
         print(js[:2000])
         print("...(dry run, 未写文件)")
         return
-    with open(OUT, "w", encoding="utf-8") as fh:
+    # 覆盖率闸门：抓不全就放弃写入，保留上一次的正常数据（绝不静默清空全站）
+    if len(data.get("indices", [])) < 3:
+        sys.exit("✗ 指数抓取不足 3 条，放弃写入（保留上次数据）")
+    if not data.get("stocks"):
+        sys.exit("✗ 个股全失败，放弃写入（保留上次数据）")
+    # 原子写：先写临时文件再 replace，避免写到一半被中断留下损坏文件
+    tmp = OUT + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
         fh.write(js)
+    os.replace(tmp, OUT)
     print(f"✓ 已写入 {OUT}  ({len(js) / 1024:.1f} KB)")
 
 
