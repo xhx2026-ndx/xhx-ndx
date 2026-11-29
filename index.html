@@ -6,6 +6,9 @@
 <title>美股投资跟踪台 · 决策线索 + 世界局势地球</title>
 <meta name="description" content="把零散的美股信息转化为可执行的决策线索：市场总览、三件大事、交易逻辑、关注清单、宏观画像与世界局势3D地球。">
 <link rel="stylesheet" href="assets/style.css">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex,nofollow">
 <script>
 /* 防闪烁：在样式应用前先恢复用户上次选择的主题（默认浅色） */
 try {
@@ -13,6 +16,11 @@ try {
   if (_t !== 'dark' && _t !== 'light') _t = 'light';
   document.documentElement.setAttribute('data-theme', _t);
 } catch (e) { document.documentElement.setAttribute('data-theme', 'light'); }
+/* 反 iframe 嵌套：本页含买卖点位，不能被任意站点套进去做点击劫持 */
+if (self !== top) {
+  try { top.location = self.location; }
+  catch (e) { document.documentElement.innerHTML = ''; location.replace('about:blank'); }
+}
 </script>
 </head>
 <body>
