@@ -1,0 +1,9 @@
+{
+  "name": "us-market-tracker-tests",
+  "version": "1.0.0",
+  "private": true,
+  "description": "测试依赖；站点本身是纯静态页，运行时不依赖 node_modules",
+  "devDependencies": {
+    "jsdom": "^24.1.0"
+  }
+}
