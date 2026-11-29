@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>美股投资跟踪台 · 决策线索 + 世界局势地球</title>
-<meta name="description" content="把零散的美股信息转化为可执行的决策线索：市场总览、三件大事、交易逻辑、自选股评估、关注清单、宏观画像、决策中心与世界局势3D地球。">
+<meta name="description" content="把零散的美股信息转化为可执行的决策线索：市场总览、三件大事、交易逻辑、关注清单、宏观画像与世界局势3D地球。">
 <link rel="stylesheet" href="assets/style.css">
 <script>
 /* 防闪烁：在样式应用前先恢复用户上次选择的主题（默认浅色） */
@@ -50,10 +50,8 @@ try {
       <a href="#market" class="on"><span>市场</span></a>
       <a href="#top3"><span>大事</span></a>
       <a href="#logic"><span>逻辑</span></a>
-      <a href="#stocks"><span>自选</span></a>
       <a href="#watch"><span>关注</span></a>
       <a href="#macro"><span>宏观</span></a>
-      <a href="#decision"><span>决策</span></a>
       <a href="#world"><span>世界</span></a>
     </div>
     <div class="nav-fade" id="nav-fade"><span>›</span></div>
@@ -98,56 +96,29 @@ try {
     <div id="hot"></div>
   </section>
 
-  <!-- ④ 自选股 -->
-  <section id="stocks">
-    <div class="sec-hd">
-      <span class="no">4</span><h2>自选股评估</h2>
-      <span class="tip">最新动态 · 技术走势 · 资金面 · 估值 · 操作建议</span>
-    </div>
-    <div class="card tight">
-      <div class="addstk">
-        <input id="sk-code" placeholder="股票代码，如 AAPL" style="width:150px" autocomplete="off" aria-label="股票代码">
-        <input id="sk-name" placeholder="中文名（可选）" style="width:150px" autocomplete="off" aria-label="中文名（可选）">
-        <button onclick="App.addStock()">添加自选</button>
-        <button class="ghost" onclick="App.resetStocks()">恢复默认池</button>
-        <span style="font-size:12px;color:var(--text-3);align-self:center">自选与持仓保存在本机浏览器，不会上传</span>
-      </div>
-    </div>
-    <div id="sk"></div>
-  </section>
-
-  <!-- ⑤ 关注清单 -->
+  <!-- ④ 关注清单 -->
   <section id="watch">
     <div class="sec-hd">
-      <span class="no">5</span><h2>后续关注清单</h2>
+      <span class="no">4</span><h2>后续关注清单</h2>
       <span class="tip">经济数据 · 公司财报 · 政策动向，含影响与应对</span>
     </div>
     <div id="wl"></div>
     <div id="vtrack"></div>
   </section>
 
-  <!-- ⑥ 宏观画像 -->
+  <!-- ⑤ 宏观画像 -->
   <section id="macro">
     <div class="sec-hd">
-      <span class="no">6</span><h2>宏观画像</h2>
+      <span class="no">5</span><h2>宏观画像</h2>
       <span class="tip">关键指标 · 通俗解释 · 对市场的综合影响</span>
     </div>
     <div id="mc"></div>
   </section>
 
-  <!-- ⑦ 决策中心 -->
-  <section id="decision">
-    <div class="sec-hd">
-      <span class="no">7</span><h2>决策中心</h2>
-      <span class="tip">风险偏好 + 持仓管理 → 个性化调仓 / 止盈止损 / 事件应对</span>
-    </div>
-    <div id="dc"></div>
-  </section>
-
-  <!-- ⑧ 世界局势 -->
+  <!-- ⑥ 世界局势 -->
   <section id="world">
     <div class="sec-hd">
-      <span class="no">8</span><h2>世界局势 · 3D 地球</h2>
+      <span class="no">6</span><h2>世界局势 · 3D 地球</h2>
       <span class="tip">点击标记看详情 · 拖拽旋转 · 滚轮/双指缩放 · 可订阅跟踪</span>
     </div>
     <div class="grid wd-grid" id="wd-grid">
