@@ -1,7 +1,7 @@
 /* ============================================================
    美股投资跟踪台 — 主逻辑
    ------------------------------------------------------------
-   模块：市场总览 / 三件大事 / 交易逻辑 / 自选股 / 关注清单
+   模块：市场总览 / 三件大事 / 交易逻辑 / 关注清单
         / 宏观画像 / 决策中心 / 世界局势地球
    全部建议均为「条件式」表达，不承诺收益。
    ============================================================ */
@@ -450,28 +450,23 @@
     var ust = findMacro('ust10');
     var oil = (M.commodities || []).filter(function (x) { return x.key === 'hf_OIL'; })[0];
     var adv = scoreMarket();
-    var risk = LS.get('risk', 'balanced');
-    var pos = Math.max(20, Math.min(85, 50 + adv.score * 6 + (risk === 'conservative' ? -10 : risk === 'aggressive' ? 8 : 0)));
+    var pos = Math.max(20, Math.min(85, 50 + adv.score * 6));
 
     $('hero').innerHTML = '<div class="hero">'
       + '<div class="kicker">一句话核心矛盾</div>'
-      + '<div class="lead">油价（霍尔木兹海峡）决定通胀，通胀决定美联储，美联储决定美债收益率，'
-      + '收益率决定美股估值——现在整条链都绷在「美伊谈不谈得成」这一个开关上。</div>'
-      + '<div class="sub">盈利在往上走（AI 资本开支拉动，标普500 远期PE 反而降到 19 倍以下），'
-      + '但定价的锚——10年期美债 ' + (ust ? esc(ust.value) : '—') + '——正处在十几年高位。'
-      + '盈利向上、估值向下，两者对冲的结果是「指数横着走、个股剧烈分化」：'
+      + '<div class="lead">股市在赌宽松，债市在说加息还没完——'
+      + '三大指数涨了一周，但 10 年期美债收益率同期升到 ' + (ust ? esc(ust.value) : '—') + '，两个方向打架。</div>'
+      + '<div class="sub">盈利在往上走（AI 资本开支拉动），但美债收益率这个「定价的锚」也在往上，'
+      + '一个托、一个压，结果是指数横着走、个股剧烈分化：'
       + '<b>现在选股比择时重要，仓位管理比押方向重要。</b></div></div>';
 
-    var dont = '不要在油价或地缘消息出来的第一时间梭哈。这类消息一天能反转三次——'
-      + '本周油价单日振幅超过 10 美元就是例子。用条件单和分批代替一次性重仓。';
+    var dont = '别在伊朗放话的当天追油、也别追单日反弹。'
+      + '地缘消息一天能反转三次——油轮触雷、油价反而跌就是例子。用分批代替一次性重仓。';
     var doIt = pos >= 58
-      ? '维持或小幅加仓，但优先加「现在就在赚钱」的标的（金融、工业、已兑现利润的 AI 龙头），'
-        + '少碰纯靠远期故事撑估值的公司。'
-      : '以防守为主：把久期最长（最依赖远期利润）的仓位降下来，'
-        + '等 10 年期美债收回 5% 下方再谈加仓。';
-    var watch2 = '盯住两个数字：<b>10 年期美债能否收回 5% 下方</b>、'
-      + '<b>布伦特原油能否跌破 100 美元</b>。两个同时发生 = 缓和被证实；'
-      + '油价重回 107 以上 = 谈判破裂，先减久期长的仓位。';
+      ? '维持或小幅加仓，优先加「现在就在赚钱」的标的，少碰纯靠远期故事撑估值的公司。'
+      : '以防守为主：把最依赖远期利润的仓位降下来，等 10 年期美债跌回 4.8% 下方再谈加仓。';
+    var watch2 = '盯两个数字：<b>NDX 能否收站 28800（现在差 7.8%）</b>、'
+      + '<b>10 年期美债能否跌回 4.8%</b>。前者到了才买首笔；两个同时发生才算宽松被证实。';
 
     $('act3').innerHTML =
       '<div class="a do"><div class="k">今天最该做的一件事</div><p>' + doIt + '</p></div>'
@@ -484,48 +479,48 @@
      ============================================================ */
                                                                                                           var TODAY_TOP3 = [
   {
-    "t": "伊朗放话要把美军赶出西亚，油价反而跌",
-    "a": "11-28伊朗海军司令称取消行动地理限制、目标把美军赶出西亚；29日凌晨3艘违规油轮进限制区、1艘触雷起火。(央视11-28~29)",
-    "b": "11-27布油收95.44跌1.17%；11-28快照90.79跌0.96%，暗盘一度跌超1.8%。BTC11-29报59923跌破6万。OPEC+11-29开会谈一季度产量。",
+    "t": "伊朗放话扩大军事行动，油价反而跌",
+    "a": "11-28伊朗海军司令称取消行动地理限制、要把美军赶出西亚；29日凌晨3艘违规油轮进限制区、1艘触雷起火。(央视11-28~29)",
+    "b": "布油11-28快照90.79跌0.96%，暗盘曾跌超1.8%；BTC破6万报59923。OPEC+11-29开会谈一季度产量。",
     "c": "看触雷后通行量、布油能否站95、OPEC+是否改口增产。",
-    "v": "可证伪：布油连2天站95算溢价回来；跌破90算过剩主导；真断供则两个门槛都作废。"
+    "v": "布油连2天站95算溢价回来；跌破90算过剩主导；真断供则两个门槛作废。"
   },
   {
-    "t": "加息定价98.9%，有人开始押注明年转宽松",
-    "a": "11-28 CME：12月加25bp98.9%、不加1.1%；1月累计加25bp33.8%、加50bp65.9%。(新浪财经/金融界11-28) 11-28起官员静默。",
-    "b": "同日财联社：互换市场把明年3月前加息两次算满，但部分交易员预计明年晚些转宽松。杰富瑞称12月或是鹰派顶点。核心PCE仍3.3%。",
+    "t": "加息定价98.9%，有人押注明年转宽松",
+    "a": "11-28 CME：12月加25bp98.9%；1月累计加50bp65.9%。(新浪财经11-28) 11-28起官员静默。",
+    "b": "财联社：部分交易员预计明年晚些转宽松；杰富瑞称12月或是鹰派顶点。核心PCE仍3.3%。",
     "c": "看12-08/09点阵图、1月累计加50bp概率会不会跌破50%。",
-    "v": "可证伪：12月真加50bp属超预期；1月累计加50bp概率跌破50%则紧缩预期松动。"
+    "v": "12月真加50bp属超预期；1月累计加50bp概率跌破50%则紧缩预期松动。"
   },
   {
     "t": "半日市反弹一周涨6.68%，还没到买点",
-    "a": "11-27道指50774.94涨1.18%、标普7297.49涨1.60%、纳指综合24129.50涨2.31%；周涨幅道指5.46%、标普5.6%、纳指6.68%。(中新经纬11-28)",
-    "b": "NDX26726.39涨2.61%，距28800差7.8%。费半涨4.69%、闪迪涨15.96%、美光涨7.6%；英伟达只涨0.8%。VIX23.81跌11.19%是11-28早读数。",
+    "a": "11-27道指50774.94涨1.18%、标普7297.49涨1.60%、纳指24129.50涨2.31%；纳指周涨6.68%。(中新经纬11-28)",
+    "b": "NDX26726.39涨2.61%，距28800差7.8%。费半涨4.76%、美光涨7.6%、英伟达只涨0.8%。VIX23.81是11-28早读数。",
     "c": "看NDX能否收站28800、SOXX能否连3天站130.86。",
-    "v": "可证伪：NDX收站28800且VIX回18下才算确认；再破24970算反弹失败。"
+    "v": "NDX收站28800且VIX回18下才算确认；再破24970算反弹失败。"
   }
 ];
 
 var TRADE_LOGIC = {
   "focus": [
-    "NDX26726.39涨2.61%、周涨6.68%；距28800差7.8%，首笔买点未触发。VIX23.81是11-28早读数。",
-    "SOXX134.07涨4.76%，站上5日线130.86；RSI48.6，10日线136.61还没收复。",
-    "美光646.95涨7.6%、闪迪85.36涨15.96%；英伟达150.49只涨0.8%，黄仁勋将赴国会闭门质询。",
-    "11-27美债全线上行：10Y4.931%升9.74bp、30Y5.323%升7.55bp、2Y4.706%升10.34bp。",
-    "CME12月加25bp98.9%、1月加50bp65.9%；11-28起官员静默，交易员押注明年晚些转松。",
-    "伊朗放话扩大军事行动、29日凌晨又1船触雷，但布油快照90.79；301拟加税20%未落地。"
+    "NDX26726.39涨2.61%、周涨6.68%；距28800差7.8%，首笔买点未触发。",
+    "SOXX134.07涨4.76%，站上5日线130.86；RSI48.6，10日线136.61未收复。",
+    "美光646.95涨7.6%、闪迪涨15.96%；英伟达150.49只涨0.8%。",
+    "11-27美债全线上行：10Y4.931%升9.74bp、30Y5.323%升7.55bp。",
+    "CME12月加25bp98.9%、1月加50bp65.9%；11-28起官员静默，有人押注明年转松。",
+    "伊朗放话扩大行动、油轮又触雷，但布油快照90.79；301拟加税20%未落地。"
   ],
   "flow": [
     "11-27成交额榜：英伟达275亿、美光170亿、特斯拉106亿美元。(腾讯行情)",
     "SQQQ45.76跌7.74%；VIX23.81跌11.19%，恐慌回落但仍在23上方。",
-    "11-28/29快照：BTC59923跌破6万、金3684.27涨3.36%、银44.06涨8.7%、美元104.04。",
-    "反向证据：半日市成交薄；油轮触雷油价反跌；部分交易员开始押注明年转宽松。"
+    "BTC59923破6万、金3684.27涨3.36%、银44.06涨8.7%、美元104.04。",
+    "反向证据：半日市成交薄；油轮触雷油价反跌；有人押注明年转宽松。"
   ],
   "tips": [
     "NDX差28800还有7.8%，一周涨6.68%也不等于买点到了。",
-    "SOXX站回5日线仍是第1天；连3天且NDX到28800才算数。",
+    "SOXX站回5日线才第1天；连3天且NDX到28800才算数。",
     "10Y、30Y同时上行，别把股市上涨当成宽松。",
-    "油轮又触雷油价却跌，地缘没变成价格就别追油。",
+    "油轮触雷油价却跌，地缘没变成价格就别追油。",
     "SQQQ跌7.74%，3倍损耗大；NDX站28800先平一半。"
   ]
 };
@@ -534,9 +529,9 @@ var PLAYBOOK = [
   {
     "k": "1",
     "name": "纳指100（QQQ）",
-    "price": "26,726.39（11-27收盘 +2.61%，前值 26,046.90）",
-    "now": "11-27半日市收26726.39涨2.61%、周涨6.68%，仍低于28800差7.8%；VIX23.81为11-28早读数。",
-    "buy": "不追单日反弹。NDX收站28800且VIX回18下买首笔；半日市盘中冲高不算。",
+    "price": "26,726.39（11-27收盘 +2.61%）",
+    "now": "半日市收26726.39涨2.61%、周涨6.68%，仍低于28800差7.8%；VIX23.81为11-28早读数。",
+    "buy": "不追单日反弹。NDX收站28800且VIX回18下买首笔；半日市冲高不算。",
     "sell": "已持仓：站29500减1/3、30500再减1/3；没到29500不动。",
     "stop": "收破28800降到半仓；收破24970（11-25盘中低）清仓。",
     "warn": "反弹未确认；美债收益率同日上行。"
@@ -545,8 +540,8 @@ var PLAYBOOK = [
     "k": "2",
     "name": "半导体（SOXX）",
     "price": "134.07（11-27收盘 +4.76%，RSI 48.6）",
-    "now": "11-27收134.07涨4.76%，站上5日线130.86；RSI48.6，10日线136.61仍未收复。",
-    "buy": "连续3天收盘站130.86且NDX站28800再买；目前第1天，别追反弹。",
+    "now": "收134.07涨4.76%，站上5日线130.86；RSI48.6，10日线136.61仍未收复。",
+    "buy": "连续3天收盘站130.86且NDX站28800再买；目前第1天，别追。",
     "sell": "已持仓：反弹到136.61附近减1/3；NDX站29500再减1/3。",
     "stop": "收破118.18（11-25盘中低）清仓；破130.86先减半。",
     "warn": "20日线数据失真别用；存储领涨不等于趋势反转。"
@@ -555,7 +550,7 @@ var PLAYBOOK = [
     "k": "3",
     "name": "SQQQ（3倍做空纳指100）",
     "price": "45.76（11-27收盘 -7.74%，RSI 47.9）",
-    "now": "3倍反向。11-27收45.76跌7.74%，RSI47.9、5日线49.51在上方。",
+    "now": "3倍反向。收45.76跌7.74%，RSI47.9、5日线49.51在上方。",
     "buy": "不在NDX反弹日追空。NDX再破24970，或SQQQ站回49.51并守住再谈。",
     "sell": "NDX站28800平一半、站29500全平；或SQQQ单日再涨超3%先减。",
     "stop": "NDX收站30500全平；或买价回撤10%全平。",
@@ -569,7 +564,7 @@ var WATCH_LIST = [
     "tag": "地缘",
     "hi": "hi",
     "t": "伊朗放话扩大军事行动",
-    "w": "11-28称目标把美军赶出西亚；29日凌晨1艘油轮触雷。(央视11-29)",
+    "w": "11-28称要把美军赶出西亚；29日凌晨1艘油轮触雷。(央视11-29)",
     "a": "看行动是否落地、通行量与触雷船数。",
     "priced": "嘴上升级，油价没跟。",
     "asym": "真断供跳涨，缓和渐进。"
@@ -578,7 +573,7 @@ var WATCH_LIST = [
     "date": "11-29",
     "tag": "商品",
     "hi": "hi",
-    "t": "BTC跌破6万、油价反跌",
+    "t": "BTC破6万、油价反跌",
     "w": "BTC59923；布油快照90.79跌0.96%，暗盘曾跌超1.8%。",
     "a": "看布油能否站95、OPEC+11-29会议口径。",
     "priced": "地缘溢价没坐实。",
@@ -588,7 +583,7 @@ var WATCH_LIST = [
     "date": "11-27",
     "tag": "市场关口",
     "hi": "hi",
-    "t": "三大指数收涨，纳指周涨6.68%",
+    "t": "纳指周涨6.68%",
     "w": "道指涨1.18%、标普涨1.60%、NDX涨2.61%。(中新经纬11-28)",
     "a": "看NDX能否收站28800、VIX能否回18下。",
     "priced": "差7.8%，首笔未触发。",
@@ -610,7 +605,7 @@ var WATCH_LIST = [
     "hi": "hi",
     "t": "美债收益率全线上行",
     "w": "10Y4.931%升9.74bp、30Y5.323%升7.55bp。(每经11-28)",
-    "a": "10Y上5%则压力加大；跌回4.8%才算减压。",
+    "a": "10Y上5%压力加大；跌回4.8%才算减压。",
     "priced": "加息方向已定价。",
     "asym": "长端上行杀估值。"
   },
@@ -623,16 +618,6 @@ var WATCH_LIST = [
     "a": "看加50bp概率与12-08/09点阵图。",
     "priced": "25bp已充分定价。",
     "asym": "50bp是估值尾部风险。"
-  },
-  {
-    "date": "11-28",
-    "tag": "反向信号",
-    "hi": "hi",
-    "t": "交易员缩减加息押注",
-    "w": "互换市场看明年3月前加两次；部分人预计晚些转松。(财联社11-28)",
-    "a": "看1月累计加50bp概率是否跌破50%。",
-    "priced": "鹰派仍满定价。",
-    "asym": "转松预期未进价格。"
   },
   {
     "date": "11-28",
@@ -957,32 +942,20 @@ function marketSection() {
 
   function adviceBlock() {
     var r = scoreMarket();
-    var risk = LS.get('risk', 'balanced');
-    var base = 50 + r.score * 6;
-    var adj = risk === 'conservative' ? -10 : (risk === 'aggressive' ? 8 : 0);
-    var pos = Math.max(20, Math.min(85, base + adj));
+    var pos = Math.max(20, Math.min(85, 50 + r.score * 6));
 
     var label = pos >= 70 ? '偏进攻' : pos >= 58 ? '中性偏多' : pos >= 45 ? '均衡' : pos >= 35 ? '偏防御' : '防守';
     var col = pos >= 58 ? 'ok' : pos >= 45 ? '' : 'risk';
-
-    var holdings = LS.get('holdings', []);
-    var total = parseFloat(LS.get('capital', 0)) || 0;
-    var curPos = null, gap = null;
-    if (total > 0 && holdings.length) {
-      var mv = holdings.reduce(function (s, h) { return s + (parseFloat(h.shares) || 0) * (parseFloat(h.cost) || 0); }, 0);
-      curPos = mv / total * 100;
-      gap = pos - curPos;
-    }
 
     var act;
     if (r.partial && r.score === 0) {
       act = '<b>本次不给出仓位建议</b>：' + r.missing.length + ' 项信号缺失（'
         + esc(r.missing.join('、')) + '）。宁可不给建议，也不要用残缺信号算出一个看起来精确的仓位。'
         + '请先确认 <code>refresh.py</code> 是否正常执行。';
-    } else if (gap == null) act = '尚未录入持仓。填入「总资产」与持仓后，这里会给出相对当前仓位的加减仓判断。';
-    else if (gap > 5) act = '<b>建议加仓</b>：目标仓位 ' + pos.toFixed(0) + '%，当前约 ' + curPos.toFixed(0) + '%，缺口约 ' + gap.toFixed(0) + ' 个百分点。分 2–3 批执行，每批间隔至少一个交易日，不要一次性打满。';
-    else if (gap < -5) act = '<b>建议减仓</b>：目标仓位 ' + pos.toFixed(0) + '%，当前约 ' + curPos.toFixed(0) + '%，需降低约 ' + Math.abs(gap).toFixed(0) + ' 个百分点。优先减「利率敏感 + 估值高 + 趋势转弱」的标的。';
-    else act = '<b>维持现有仓位</b>：目标 ' + pos.toFixed(0) + '% 与当前约 ' + curPos.toFixed(0) + '% 接近，无需大动作，把精力放在个股筛选上。';
+    } else {
+      act = '<b>规则给出的目标仓位 ' + pos.toFixed(0) + '%</b>：这是按 6 个信号算出的参考上限，'
+        + '不是让你马上调到这个数。实际加减仓，请对照下方「现在能不能动手」三张卡的价位门槛执行。';
+    }
 
     var partialNote = r.partial
       ? '<p style="font-size:12.5px;color:var(--warn);margin-top:8px">'
@@ -990,25 +963,18 @@ function marketSection() {
         + '仓位建议的可信度相应下降。若缺失项超过一半，请把上方「市场温度分」仅当作参考，不要直接照着调仓。</p>'
       : '';
 
-    var riskNote = {
-      conservative: '保守型：目标仓位已下调 10 个百分点，单票上限建议 10%。',
-      balanced: '平衡型：单票上限建议 15%。',
-      aggressive: '进取型：目标仓位已上调 8 个百分点，单票上限建议 20%，但请严格执行止损。'
-    }[risk] || '平衡型：单票上限建议 15%。';
-
     return '<div class="advice">'
-      + '<div class="top"><div class="big">' + pos.toFixed(0) + '%<small> 建议仓位</small></div>'
+      + '<div class="top"><div class="big">' + pos.toFixed(0) + '%<small> 参考仓位</small></div>'
       + '<span class="pill info">' + label + '</span>'
       + '<span class="pill grey">市场温度分 ' + (r.score > 0 ? '+' : '') + r.score + '</span>'
-      + (curPos != null ? '<span class="pill ' + (gap > 5 ? 'up' : gap < -5 ? 'down' : 'grey') + '">当前约 ' + curPos.toFixed(0) + '%</span>' : '')
       + '</div>'
       + '<div class="pos"><div class="pos-bar"><i style="width:' + pos + '%"></i></div>'
       + '<div class="scale"><span>20% 防守</span><span>50% 均衡</span><span>85% 进攻</span></div></div>'
       + '<div class="callout ' + col + '" style="margin:14px 0 0">' + act + '</div>'
       + partialNote
       + '<ul>' + r.reasons.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>'
-      + '<p style="font-size:12.5px;color:var(--text-2);margin-top:10px">' + riskNote
-      + '　基准仓位 50%，每个信号 ±6 分对应 ±6 个百分点，上限 85%、下限 20%。规则透明，可自行核对。</p>'
+      + '<p style="font-size:12.5px;color:var(--text-2);margin-top:10px">'
+      + '基准仓位 50%，每个信号 ±6 分对应 ±6 个百分点，上限 85%、下限 20%。规则透明，可自行核对。</p>'
       + '</div>';
   }
 
@@ -1060,14 +1026,14 @@ function marketSection() {
         + arr.map(function (x) { return '<li style="margin-bottom:7px">' + x + '</li>'; }).join('')
         + '</ul></div>';
     }
+    var flowDate = (M.asOf || '').slice(0, 10);
     $('lg').innerHTML =
       block('当前市场的核心关注点', TRADE_LOGIC.focus) +
-      block('资金流向（10月9日实测，周五为最后一个已完成交易日）', TRADE_LOGIC.flow) +
-      '<div class="card">' + soWhat('板块涨跌和资金流是「已经发生的事」，它能告诉你钱去过哪里，'
-        + '但不能告诉你钱明天会去哪里。所以它只适合用来验证你的判断，不适合用来当作买入理由。')
-      + counterView('也可以这么反驳：市场宽度这么窄（纳指 53 只新高 / 238 只新低），'
-        + '说明少数龙头在拉指数，板块层面的「资金流向」可能只是几个大票的成交额在说话，'
-        + '并不代表真正的资金共识。') + '</div>' +
+      block('资金流向（数据截至 ' + flowDate + '）', TRADE_LOGIC.flow) +
+      '<div class="card">' + soWhat('资金流向是「已经发生的事」，能告诉你钱去过哪里，'
+        + '不能告诉你明天去哪。它适合验证判断，不适合当买入理由。')
+      + counterView('反着看：成交额榜可能被少数大票主导，'
+        + '半日市成交更薄，未必代表真正的资金共识。') + '</div>' +
       '<div class="card" style="border-left:4px solid var(--warn)">'
       + '<h3 style="margin:0 0 10px;font-size:15px">新手提示</h3>'
       + '<ul style="margin:0;padding-left:18px;font-size:13.5px;color:var(--text-2)">'
@@ -1163,8 +1129,6 @@ function marketSection() {
         + '<br><span style="font-size:12.5px">该接口偶发失败，脚本已内置重试与 curl 兜底。</span></div></div>';
       return;
     }
-    var mine = getStocks().map(function (s) { return s.ticker; });
-
     var upN = list.filter(function (x) { return (x.pct || 0) > 0; }).length;
     var mover = list.slice().sort(function (a, b) {
       return Math.abs(b.pct || 0) - Math.abs(a.pct || 0);
@@ -1178,15 +1142,13 @@ function marketSection() {
       + '</div><ul class="hot">';
 
     list.forEach(function (x, i) {
-      var isMine = mine.indexOf(x.ticker) >= 0;
       h += '<li>'
         + '<span class="rk">' + (i + 1) + '</span>'
         + '<span class="tk">' + esc(x.ticker) + '</span>'
-        + '<span class="nm">' + esc(x.name) + (isMine ? '　<span class="pill info">自选</span>' : '') + '</span>'
+        + '<span class="nm">' + esc(x.name) + '</span>'
         + '<span class="amt">' + (x.amount / 1e8).toFixed(0) + ' 亿美元</span>'
         + '<span class="px"><b>' + fmt(x.price) + '</b>'
         + '<span class="' + cls(x.pct) + '">' + pct(x.pct) + '</span></span>'
-        + (isMine ? '' : '<button class="mini ghost" onclick="App.addStockTk(\'' + esc(x.ticker) + '\')">+</button>')
         + '</li>';
     });
     h += '</ul>';
@@ -1204,171 +1166,6 @@ function marketSection() {
 
     h += '<div class="callout" style="margin:14px 0 0"><p>' + note + '</p></div></div>';
     $('hot').innerHTML = h;
-  }
-
-  /* ============================================================
-     ④ 自选股
-     ============================================================ */
-  /* 个股基本面：靠什么赚钱 + 利率敏感度
-     利率敏感度 = 这家公司的价值里，有多少要等很久才能兑现。
-     等得越久（久期越长），利率一升就被折掉得越多。 */
-  var STOCK_BASIS = {
-    AAPL: {
-      rate: '中低',
-      basis: '硬件 + 服务双引擎。服务业务（App Store 抽成、订阅、搜索广告分成）毛利率远高于卖硬件，是真正的利润奶牛。AI 走的是「塞进存量设备」的慢路线：不造基础模型，把功能装进几十亿台现成设备。好处是现金流现在就到手，不用等很久；坏处是主题最热的时候，资金先去找弹性大的标的。'
-    },
-    NVDA: {
-      rate: '高',
-      basis: '最硬的护城河是数据中心订单的能见度——客户先下单、再排队等产能。风险不在估值贵（PE 约 28 倍），而在预期密度：高增长的指引已经打进价格，财报必须持续超预期才算及格。近期 CDS（给债务买保险的成本）交易活跃，说明有人在对冲它的信用风险，这是需要盯的新变量。'
-    },
-    MSFT: {
-      rate: '中低',
-      basis: 'Azure 与 AI 收入是真金白银在兑现，利润质量在巨头里属第一档。但它一边卖 AI 赚钱、一边花大钱买算力，内存涨价对它是双刃剑——收入受益，成本也上升，净效果要看 Azure 毛利率顶不顶得住。9月25日因新版 Copilot 功能大涨 3.66%，说明它的 AI 故事有产品落地撑着，不是纯预期。'
-    },
-    GOOGL: {
-      rate: '中',
-      basis: '搜索广告是现金牛，Gemini 的商业化兑现节奏慢于预期，而 AI 资本开支（买芯片、建机房）已经大幅前置。它是七巨头里 PE 最低的一只（约 17 倍）——便宜的原因就是市场在给「AI 投入什么时候收回来」这件事打折。'
-    },
-    AMZN: {
-      rate: '高',
-      basis: 'AWS + 广告双引擎，零售利润率在修复。算力扩张靠资本开支堆出来，而且这一轮扩张主要靠发债而不是自有现金——所以利率一跳，融资成本跟着跳。关键不是花了多少，是每花 1 美元能不能换回 1 美元以上的云收入。'
-    },
-    META: {
-      rate: '中',
-      basis: '广告收入是现金牛，现金流强劲。AI 应用层有实质进展：Muse AI 助手获市场正面评价，本周股价累计涨约 13%；但 9月25日单日回吐 3.33%，说明获利盘在兑现。它的资本开支同样是利率敏感项。'
-    },
-    TSLA: {
-      rate: '最高',
-      basis: '卖车主业毛利率承压、价格战未停，所以估值主要靠自动驾驶和机器人两张远期支票撑着（PE 约 345 倍）。这种估值方法本质是「把很远的钱折算到现在」，中间隔的时间最长——所以利率一动，它折回来的价值变化最大。这是它弹性最大的根源，也是它最危险的地方。'
-    },
-    AVGO: {
-      rate: '高',
-      basis: '定制 ASIC 芯片与网络互连是增长引擎，受益于各大云厂商自研 AI 芯片的浪潮；VMware 提供软件端的稳定现金流。客户高度集中是它的结构性风险——单一大客户的订单节奏会直接放大波动。'
-    }
-  };
-  var RATE_NOTE = {
-    '最高': '久期最长，利率每升一点它折价最狠——加息预期升温期要最先减',
-    '高': '价值里有很大一块要等未来兑现，对利率上行敏感',
-    '中': '一半靠现在赚的钱、一半靠未来预期，利率影响中等',
-    '中低': '主要靠已经到手的现金流，利率上行时相对抗跌',
-    '低': '现金流现在就兑现，受利率影响最小'
-  };
-
-  function stockAdvice(s) {
-    var t = s.tech || {}, out = [];
-    var pe = s.pe, rsi = t.rsi14;
-
-    if (t.trend === '多头排列') {
-      if (rsi != null && rsi > 75) out.push('趋势向上但 RSI ' + rsi + ' 已过热，<b>不宜追高</b>，等回踩 MA20（' + fmt(t.ma20) + '）附近再考虑。');
-      else out.push('均线多头排列且未过热，<b>持有为主</b>；若回调至 MA20（' + fmt(t.ma20) + '）附近且不破，可分批加。');
-    } else if (t.trend === '空头排列') {
-      out.push('均线空头排列，<b>反弹至 MA20（' + fmt(t.ma20) + '）附近是减仓机会</b>；跌破前低 ' + fmt(t.low20) + ' 应执行止损。');
-    } else if (t.trend) {
-      out.push('均线' + t.trend + '，方向未明，<b>等突破再动</b>：站上 ' + fmt(t.high20) + ' 转多，跌破 ' + fmt(t.low20) + ' 转空。');
-    } else {
-      out.push('技术指标数据不足（日K缺失），先在券商端核对趋势后再决定，<b>不要凭价格单点下单</b>。');
-    }
-
-    if (pe != null) {
-      if (pe > 60) out.push('PE ' + fmt(pe) + ' 倍，属高估值区间，对利率上行极其敏感——10年期美债 5.18% 的环境下，这类标的杀估值风险最大，<b>仓位不宜过重</b>。');
-      else if (pe > 30) out.push('PE ' + fmt(pe) + ' 倍，估值偏高但不极端，需靠盈利增长消化，<b>财报是关键验证点</b>。');
-      else if (pe > 0) out.push('PE ' + fmt(pe) + ' 倍，估值相对合理，在当前利率环境下抗压性更好。');
-      else out.push('PE 为负（当前亏损），估值无法用市盈率衡量，<b>只适合小仓位博弈</b>。');
-    }
-    if (t.volRatio5v20 != null) {
-      if (t.volRatio5v20 > 1.3) out.push('近5日成交量为20日均量的 ' + t.volRatio5v20 + ' 倍，<b>放量明显</b>，说明分歧加大，注意波动。');
-      else if (t.volRatio5v20 < 0.7) out.push('近5日成交量仅为20日均量的 ' + t.volRatio5v20 + ' 倍，<b>缩量</b>，观望情绪浓。');
-    }
-    if (t.pos52 != null) {
-      if (t.pos52 > 90) out.push('处于52周区间 ' + t.pos52 + '% 的高位，追高的安全边际不足。');
-      else if (t.pos52 < 20) out.push('处于52周区间 ' + t.pos52 + '% 的低位，若基本面未恶化，是逆向布局的观察区（但不是买入理由，需等趋势确认）。');
-    }
-    return out;
-  }
-
-  function defaultStocks() {
-    return (M.stocks || []).map(function (s) { return { ticker: s.ticker, name: s.name }; });
-  }
-  /* 统一的自选池读取入口：必须默认回落到「脚本里抓到的池」，
-     否则用户第一次点删除时 localStorage 里还没存过，会被写成空数组，默认池直接消失。 */
-  function getStocks() {
-    var v = LS.get('stocks', null);
-    return (Array.isArray(v) ? v : defaultStocks());
-  }
-
-  function stocksSection() {
-    var list = getStocks();
-    var pool = M.stocks || [];
-    var html = '';
-    var found = 0;
-
-    list.forEach(function (it) {
-      var s = pool.filter(function (x) { return x.ticker === it.ticker; })[0];
-      var card = '<div class="card">';
-      if (!s) {
-        card += '<div class="stk-hd"><span class="tk">' + esc(it.ticker) + '</span>'
-          + '<span class="nm">' + esc(it.name || '') + '</span>'
-          + '<button class="mini del" style="margin-left:auto" onclick="App.removeStock(\'' + esc(it.ticker) + '\')">删除</button></div>'
-          + '<div style="font-size:13px;color:var(--text-2);margin-top:10px">'
-          + '暂无实时数据。运行 <code>python3 refresh.py</code> 并把它加入脚本里的 DEFAULT_WATCH 即可自动抓取。</div></div>';
-        html += card;
-        return;
-      }
-      found++;
-      var t = s.tech || {};
-      var up = s.pct >= 0;
-      card += '<div class="stk-hd">'
-        + '<span class="tk">' + esc(s.ticker) + '</span>'
-        + '<span class="nm">' + esc(s.name) + '</span>'
-        + '<span class="px ' + cls(s.pct) + '">' + fmt(s.value) + '</span>'
-        + '<span class="chg ' + cls(s.pct) + '" style="font-weight:600;margin-left:8px">' + pct(s.pct) + '</span>'
-        + '<button class="mini del" style="margin-left:8px" onclick="App.removeStock(\'' + esc(s.ticker) + '\')">删除</button>'
-        + '</div>';
-
-      card += '<div class="kv">'
-        + '<div><div class="k">最新动态</div><div class="v">' + sign(s.chg) + ' / ' + pct(s.pct) + '</div>'
-        + '<div style="font-size:12.5px;color:var(--text-2)">成交额 ' + (s.amount ? (s.amount / 1e8).toFixed(1) + ' 亿美元' : '—') + '</div></div>'
-        + '<div><div class="k">技术走势</div><div class="v">' + esc(t.trend || '—') + '</div>'
-        + '<div style="font-size:12.5px;color:var(--text-2)">RSI ' + (t.rsi14 == null ? '—' : t.rsi14) + '　MA20 ' + fmt(t.ma20) + '</div></div>'
-        + '<div><div class="k">资金面</div><div class="v">' + (t.volRatio5v20 == null ? '—' : t.volRatio5v20 + '×') + '</div>'
-        + '<div style="font-size:12.5px;color:var(--text-2)">5日量 / 20日量</div></div>'
-        + '<div><div class="k">估值</div><div class="v">PE ' + (s.pe == null ? '—' : fmt(s.pe)) + '</div>'
-        + '<div style="font-size:12.5px;color:var(--text-2)">市值 ' + yi(s.mktcap) + '</div></div>'
-        + '</div>';
-
-      card += '<div class="kv" style="margin-top:10px">'
-        + '<div><div class="k">MA5 / MA10</div><div class="v" style="font-size:13px">' + fmt(t.ma5) + ' / ' + fmt(t.ma10) + '</div></div>'
-        + '<div><div class="k">MA20 / MA60</div><div class="v" style="font-size:13px">' + fmt(t.ma20) + ' / ' + fmt(t.ma60) + '</div></div>'
-        + '<div><div class="k">20日支撑 / 压力</div><div class="v" style="font-size:13px">' + fmt(t.low20) + ' / ' + fmt(t.high20) + '</div></div>'
-        + '<div><div class="k">52周区间位置</div><div class="v" style="font-size:13px">' + (t.pos52 == null ? '—' : t.pos52 + '%') + '</div></div>'
-        + '</div>';
-
-      var bs = STOCK_BASIS[s.ticker];
-      if (bs) {
-        var rc = (bs.rate === '最高' || bs.rate === '高') ? 'up' : (bs.rate === '中' ? 'warn' : 'down');
-        card += '<div class="stk-basis"><b>基本面 · 这家公司靠什么赚钱</b>'
-          + '<p>' + esc(bs.basis) + '</p>'
-          + '<div style="margin-top:7px">利率敏感度：<span class="pill ' + rc + '">' + esc(bs.rate) + '</span>'
-          + '<span style="font-size:12.5px;color:var(--text-2);margin-left:8px">'
-          + esc(RATE_NOTE[bs.rate] || '') + '</span></div></div>';
-      }
-
-      card += '<div class="stk-act"><b>操作建议（条件式）</b><ul style="margin:6px 0 0;padding-left:18px">'
-        + stockAdvice(s).map(function (x) { return '<li style="margin-bottom:4px">' + x + '</li>'; }).join('')
-        + '</ul></div>';
-      card += '<div class="src">行情时间 ' + esc(s.time) + ' · 技术指标由日K本地计算（MA/RSI/支撑压力），'
-        + '美股无「主力资金流」公开数据，此处用成交量的相对热度作为代理指标。</div>';
-      card += '</div>';
-      html += card;
-    });
-
-    if (!list.length) html = '<div class="card">自选池为空，添加代码后运行 refresh.py 即可抓取。</div>';
-    $('sk').innerHTML = html;
-    if (found === 0 && list.length) {
-      $('sk').insertAdjacentHTML('afterbegin',
-        '<div class="callout warn">当前自选池里的代码都不在 <code>refresh.py</code> 的 DEFAULT_WATCH 中，'
-        + '所以没有实时数据。把它加进脚本后重跑即可。</div>');
-    }
   }
 
   /* ============================================================
@@ -1453,115 +1250,6 @@ function marketSection() {
         + '这正是 10 年期站在 5% 以上、而美联储仍在加息的别扭之处。') + '</div>';
 
     $('mc').innerHTML = h;
-  }
-
-  /* ============================================================
-     ⑦ 决策中心
-     ============================================================ */
-  function decisionSection() {
-    var risk = LS.get('risk', 'balanced');
-    var capital = LS.get('capital', '');
-    var holdings = LS.get('holdings', []);
-
-    var h = '<div class="card"><h3 style="margin:0 0 12px;font-size:15px">风险偏好与资金</h3><div class="form">'
-      + '<div class="fld"><label for="d-risk">风险偏好</label><select id="d-risk" onchange="App.setRisk(this.value)">'
-      + ['conservative:保守型（控回撤优先）', 'balanced:平衡型', 'aggressive:进取型（能承受大波动）'].map(function (o) {
-        var p = o.split(':'); return '<option value="' + p[0] + '"' + (risk === p[0] ? ' selected' : '') + '>' + p[1] + '</option>';
-      }).join('') + '</select></div>'
-      + '<div class="fld"><label for="d-cap">总资产（美元，用于算仓位）</label><input id="d-cap" type="number" value="' + esc(capital) + '" placeholder="如 100000" onchange="App.setCapital(this.value)"></div>'
-      + '<div class="fld"><label for="d-sl">止损幅度（%）</label><input id="d-sl" type="number" value="' + LS.get('stopLoss', 12) + '" onchange="App.setNum(\'stopLoss\',this.value)"></div>'
-      + '<div class="fld"><label for="d-tp">止盈幅度（%）</label><input id="d-tp" type="number" value="' + LS.get('takeProfit', 25) + '" onchange="App.setNum(\'takeProfit\',this.value)"></div>'
-      + '</div>'
-      + '<div style="font-size:12.5px;color:var(--text-2);margin-top:10px">'
-      + '默认止损 12% / 止盈 25% 是中性设置。保守型建议止损 8–10%，进取型可放宽到 15–18%——但放宽止损必须同步降低仓位，否则单笔亏损会失控。</div></div>';
-
-    /* 持仓表 */
-    h += '<div class="card"><h3 style="margin:0 0 4px;font-size:15px">持仓管理</h3>'
-      + '<div style="font-size:12.5px;color:var(--text-2);margin-bottom:10px">成本价用于计算止损止盈；有现价的自选股会自动算浮盈。</div>';
-
-    if (holdings.length) {
-      h += '<div class="pos-row" style="font-size:12.5px;color:var(--text-2);border-bottom:1px solid var(--border)">'
-        + '<div>代码</div><div>成本</div><div>股数</div><div class="hide">现价</div><div class="hide">浮动盈亏</div><div></div></div>';
-      holdings.forEach(function (p, i) {
-        var live = (M.stocks || []).filter(function (x) { return x.ticker === p.ticker; })[0];
-        var px = live ? live.value : null;
-        var cost = parseFloat(p.cost) || 0, sh = parseFloat(p.shares) || 0;
-        var pl = px != null ? (px - cost) * sh : null;
-        var plp = px != null && cost ? (px - cost) / cost * 100 : null;
-        h += '<div class="pos-row">'
-          + '<div><b>' + esc(p.ticker) + '</b></div>'
-          + '<div>' + fmt(cost) + '</div>'
-          + '<div>' + fmt(sh, 0) + '</div>'
-          + '<div class="hide">' + (px == null ? '—' : fmt(px)) + '</div>'
-          + '<div class="hide ' + (pl == null ? '' : cls(pl)) + '">' + (pl == null ? '—' : sign(pl, 0) + '（' + pct(plp) + '）') + '</div>'
-          + '<div class="right"><button class="mini del" onclick="App.removeHolding(' + i + ')">删除</button></div>'
-          + '</div>';
-      });
-    } else {
-      h += '<div style="font-size:13px;color:var(--text-2);padding:10px 0">还没有持仓记录。</div>';
-    }
-    h += '<div class="addstk" style="margin-top:12px">'
-      + '<input id="h-tk" placeholder="代码 如 AAPL" style="width:130px">'
-      + '<input id="h-cost" placeholder="成本价" type="number" step="0.01" style="width:110px">'
-      + '<input id="h-sh" placeholder="股数" type="number" step="1" style="width:100px">'
-      + '<button onclick="App.addHolding()">添加持仓</button></div>';
-
-    /* 止盈止损 */
-    if (holdings.length) {
-      var sl = parseFloat(LS.get('stopLoss', 12)) || 12;
-      var tp = parseFloat(LS.get('takeProfit', 25)) || 25;
-      h += '<h4 style="margin:16px 0 8px;font-size:14px">止盈止损价位</h4><div class="tbl-scroll"><table class="tbl">'
-        + '<tr><th>代码</th><th>成本</th><th>硬止损价</th><th>止盈价</th><th>移动止盈触发</th><th>说明</th></tr>';
-      holdings.forEach(function (p) {
-        var live = (M.stocks || []).filter(function (x) { return x.ticker === p.ticker; })[0];
-        var px = live ? live.value : null;
-        var cost = parseFloat(p.cost) || 0;
-        var slp = cost * (1 - sl / 100), tpp = cost * (1 + tp / 100);
-        var note;
-        if (px == null) note = '无实时价，按成本价倒算';
-        else if (px <= slp) note = '<span class="up">已跌破止损位，需立即复核是否执行</span>';
-        else if (px >= tpp) note = '<span class="down">已达止盈位，可考虑分批兑现</span>';
-        else if (px > cost * 1.15) note = '浮盈较厚，建议把止损上移到成本价（保本）';
-        else note = '正常区间';
-        h += '<tr><td><b>' + esc(p.ticker) + '</b></td><td class="num">' + fmt(cost) + '</td>'
-          + '<td class="num up">' + fmt(slp) + '</td><td class="num down">' + fmt(tpp) + '</td>'
-          + '<td class="num">' + fmt(cost * 1.15) + '（浮盈 15% 后上移止损）</td><td style="font-size:12.5px">' + note + '</td></tr>';
-      });
-      h += '</table></div>'
-        + '<div style="font-size:12.5px;color:var(--text-2);margin-top:8px">'
-        + '硬止损 = 成本 × (1 − 止损幅度)。移动止盈规则：浮盈超过 15% 后把止损线上移到成本价（保本），'
-        + '再涨 10% 则上移到新成本的 92%——目的是锁定约六成浮盈，而不是卖在最高点。</div>';
-    }
-    h += '</div>';
-
-    /* 个性化调仓 */
-    h += '<div class="card"><h3 style="margin:0 0 12px;font-size:15px">个性化调仓建议</h3>' + adviceBlock() + '</div>';
-
-    /* 事件应对 */
-    var hi = (EV.items || []).filter(function (e) { return (e.level || 0) >= 4; });
-    h += '<div class="card"><h3 style="margin:0 0 10px;font-size:15px">高影响事件应对策略</h3>'
-      + '<div style="font-size:12.5px;color:var(--text-2);margin-bottom:10px">'
-      + '以下来自「世界局势」模块中影响等级 ≥4 的事件，已自动同步到这里。</div>';
-    h += hi.map(function (e) {
-      return '<div class="wl ' + (e.level >= 5 ? 'hi' : 'md') + '">'
-        + '<div class="dt">' + esc(e.region) + '　·　影响等级 ' + e.level + '/5</div>'
-        + '<div class="tt">' + esc(e.title) + '</div>'
-        + '<div class="bd">' + richText(e.why) + '</div>'
-        + '<div class="ac"><b>应对：</b>' + richText(e.watch) + '</div>'
-        + (e.verify ? '<div class="ac pr"><b>验证点：</b>' + richText(e.verify) + '</div>' : '')
-        + '</div>';
-    }).join('');
-    if (!hi.length) h += '<div style="font-size:13px;color:var(--text-2)">暂无高影响事件。</div>';
-    h += '</div>';
-
-    h += '<div class="card">' + soWhat('仓位建议是规则算出来的，不是观点。'
-      + '它的价值在于「每次都用同一把尺子」——这样三个月后你才能判断是尺子有问题，还是某次判断有问题。'
-      + '如果它算出减仓而你觉得该加，请写下理由，下次对照。')
-      + unknown('这套规则有三个已知缺陷：①只用 6 个信号，未覆盖信用利差、流动性等维度；'
-        + '②宏观项（10Y 收益率、加息概率）是人工核校值，不是实时计算；'
-        + '③「建议仓位」默认你的持仓与大盘同涨同跌，若集中在少数个股，误差会被放大。') + '</div>';
-
-    $('dc').innerHTML = h;
   }
 
   /* ============================================================
@@ -1731,48 +1419,6 @@ function marketSection() {
      交互 API
      ============================================================ */
   var App = {
-    addStock: function () {
-      var c = ($('sk-code').value || '').trim().toUpperCase();
-      if (!c) return;
-      var n = ($('sk-name').value || '').trim();
-      var list = getStocks();
-      if (list.filter(function (x) { return x.ticker === c; }).length) { alert('已在自选中'); return; }
-      list.push({ ticker: c, name: n || c });
-      LS.set('stocks', list);
-      $('sk-code').value = ''; $('sk-name').value = '';
-      stocksSection();
-    },
-    removeStock: function (tk) {
-      LS.set('stocks', getStocks().filter(function (x) { return x.ticker !== tk; }));
-      stocksSection();
-    },
-    resetStocks: function () {
-      LS.set('stocks', defaultStocks());
-      stocksSection();
-    },
-    addStockTk: function (tk) {
-      var list = getStocks();
-      if (list.filter(function (x) { return x.ticker === tk; }).length) return;
-      list.push({ ticker: tk, name: tk });
-      LS.set('stocks', list);
-      stocksSection();
-      hotSection();
-    },
-    setRisk: function (v) { LS.set('risk', v); decisionSection(); },
-    setCapital: function (v) { LS.set('capital', v); decisionSection(); },
-    setNum: function (k, v) { LS.set(k, parseFloat(v) || 0); decisionSection(); },
-    addHolding: function () {
-      var tk = ($('h-tk').value || '').trim().toUpperCase();
-      var c = parseFloat($('h-cost').value), s = parseFloat($('h-sh').value);
-      if (!tk || !c || !s) { alert('请填写代码、成本价和股数'); return; }
-      var hs = LS.get('holdings', []);
-      hs.push({ ticker: tk, cost: c, shares: s });
-      LS.set('holdings', hs); decisionSection();
-    },
-    removeHolding: function (i) {
-      var hs = LS.get('holdings', []);
-      hs.splice(i, 1); LS.set('holdings', hs); decisionSection();
-    },
     toggleFollow: function (id) {
       var f = LS.get('follow', {});
       if (f[id]) delete f[id]; else f[id] = 1;
@@ -1812,8 +1458,7 @@ function marketSection() {
       + '<span class="mb-sep">·</span><span>下次开盘 <b>' + countDown(nxt) + '</b></span>'
       + '<span class="mb-sep mb-hide">·</span><span class="mb-hide">下次事件：'
       + esc(ev ? ev.w.t : '—') + '</span>'
-      + '<span class="mb-sep mb-hide">·</span><span class="mb-hide">'
-      + '<a href="#decision" style="color:var(--accent)">决策中心</a></span>';
+      +'';
   }
 
   function setupMinibar() {
@@ -1845,26 +1490,6 @@ function marketSection() {
     nin.addEventListener('scroll', check, { passive: true });
     window.addEventListener('resize', check);
     setTimeout(check, 300);
-  }
-
-  /* 自选股输入框的搜索联想（原生 datalist，零依赖） */
-  function setupSugg() {
-    var inp = $('sk-code');
-    if (!inp || document.getElementById('tk-list')) return;
-    var dl = document.createElement('datalist');
-    dl.id = 'tk-list';
-    var seen = {};
-    (M.stocks || []).concat(M.hot || []).forEach(function (x) {
-      if (!x.ticker || seen[x.ticker]) return;
-      seen[x.ticker] = 1;
-      var o = document.createElement('option');
-      o.value = x.ticker;
-      o.label = (x.name || '') + ' ' + x.ticker;
-      dl.appendChild(o);
-    });
-    document.body.appendChild(dl);
-    inp.setAttribute('list', 'tk-list');
-    inp.setAttribute('placeholder', '代码或名称，如 AAPL');
   }
 
   /* 长模块可折叠：把 sec-hd 之外的内容动态包进 .sec-body */
@@ -1940,12 +1565,12 @@ function marketSection() {
     initTheme();
     initView();
     /* 无痕/隐私模式检测：明确告知用户「改动不会被保存」，
-       否则自选、持仓、验证点标记都会在刷新后静默消失 */
+       否则验证点标记会在刷新后静默消失 */
     if (!LS.probe()) {
       document.querySelector('.wrap').insertAdjacentHTML('afterbegin',
         '<div class="callout risk" style="margin:0 0 16px">'
         + '<b>当前浏览器无法保存数据（无痕模式或禁用了本地存储）。</b>'
-        + '你仍可正常浏览全部内容，但自选股、持仓、验证点标记与主题偏好在刷新后不会保留。'
+        + '你仍可正常浏览全部内容，但验证点标记与主题偏好在刷新后不会保留。'
         + '如需长期使用，请在普通窗口打开。</div>');
     }
     /* 首屏优先渲染「市场总览」（①），让用户立刻有内容可读 */
@@ -1958,14 +1583,11 @@ function marketSection() {
       top3();
       logic();
       hotSection();
-      stocksSection();
       watchSection();
       verifyTrackSection();
       macroSection();
-      decisionSection();
       worldSection();
-      ['stocks', 'watch', 'macro', 'decision'].forEach(makeCollapsible);
-      setupSugg();
+      ['watch', 'macro'].forEach(makeCollapsible);
       setupMinibar();
       setupNavFade();
       navSpy();
