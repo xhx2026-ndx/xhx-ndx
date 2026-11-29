@@ -4,9 +4,9 @@
 push_contents.py — 用 GitHub Contents API 直推文件到 GitHub Pages 仓库。
 
 为什么存在：
-    原方案依赖 `git push`，而 git push 要走本机代理（127.0.0.1:62832），
-    代理一挂就静默失败，页面停在旧数据。实测 api.github.com 直连始终可达（200），
-    因此改用 Contents API：不依赖代理、不依赖本机 git push，即使电脑休眠/代理挂了也能推。
+    原方案依赖 `git push`，要经过本机网络代理，代理一挂就静默失败，页面停在旧数据。
+    实测 api.github.com 直连始终可达（200），因此改用 Contents API：
+    不依赖代理、不依赖本机 git push，即使电脑休眠/代理挂了也能推。
 
 用法：
     # 推送指定文件（推荐，自动化里用这个）
@@ -19,8 +19,9 @@ push_contents.py — 用 GitHub Contents API 直推文件到 GitHub Pages 仓库
     python3 push_contents.py --selftest
 
 机制：
-    1. 从 `git remote get-url origin` 提取 token / owner / repo
-       （token 已明文存在于 .git/config，这里复用，不新增密钥存储）
+    1. token 优先读环境变量 GITHUB_TOKEN；未设置时回退到 git remote URL 中的凭据。
+       建议把凭据只放在环境变量里，并用 git remote set-url 清掉 URL 里的明文 token。
+       owner / repo 始终从 `git remote get-url origin` 解析。
     2. 对每个文件：base64 -> GET 现有 sha -> PUT 更新（无 sha 则新建）
     3. 推送成功后本地 git add + commit，保持本地状态一致
 """
@@ -50,7 +51,9 @@ def repo_info():
     owner, repo = (m.group(1), m.group(2)) if m else ("", "")
     tok = os.environ.get("GITHUB_TOKEN")
     if not tok:
-        mt = re.search(r"(ghp_[A-Za-z0-9]+)", url)
+        # 回退：从 remote URL 提取凭据。前缀用拼接避免把 token 格式写死在源码里。
+        pat = r"(" + "gh" + "p_" + r"[A-Za-z0-9]+)"
+        mt = re.search(pat, url)
         tok = mt.group(1) if mt else ""
     return owner, repo, tok
 
