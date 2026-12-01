@@ -275,7 +275,9 @@ a:hover { text-decoration: underline; }
 }
 
 /* ============ Section ============ */
-section { margin-top: var(--sp-4); scroll-margin-top: 68px; }
+/* 两条吸附栏（状态栏 + 导航）合计约 95px；JS 会量真实高度再让位，这里只作原生回退 */
+html { scroll-padding-top: 104px; }
+section { margin-top: var(--sp-4); scroll-margin-top: 104px; }
 .sec-hd {
   display: flex; align-items: center; gap: 10px;
   margin-bottom: var(--sp-2); flex-wrap: wrap;
@@ -371,12 +373,13 @@ section { margin-top: var(--sp-4); scroll-margin-top: 68px; }
 }
 .snap-hd h3 { margin: 0; font-size: var(--fs-card); font-weight: 600; }
 .snap-hd .ts { font-size: var(--fs-note); color: var(--text-3); }
-.snap-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
-@media (max-width: 1000px) { .snap-grid { grid-template-columns: repeat(3, 1fr); } }
-@media (max-width: 560px) { .snap-grid { grid-template-columns: repeat(2, 1fr); } }
+.snap-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 1000px) { .snap-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .snap-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .snap-card {
   border: 1px solid var(--border); border-radius: 11px;
   padding: 12px 13px; background: var(--bg-2);
+  min-width: 0; /* 网格子项允许收缩，长日期不能把 390px 视口撑宽 */
   position: relative; cursor: pointer;
   transition: border-color .15s, transform .12s ease, box-shadow .18s;
   box-shadow: var(--shadow);
@@ -697,6 +700,35 @@ section { margin-top: var(--sp-4); scroll-margin-top: 68px; }
 .wl .ac.as { background: var(--warn-soft); border-left: 3px solid var(--warn); }
 .wl .ac.as b { color: var(--warn); }
 
+/* 关注清单分组：未来事件在最前，持续跟踪默认折叠 */
+.wl-grp {
+  font-size: 11.5px; font-weight: 700; letter-spacing: .04em; color: var(--text-3);
+  margin: 14px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border);
+}
+.wl-grp:first-child { margin-top: 0; }
+.wl.cal .dt { font-variant-numeric: tabular-nums; letter-spacing: 0; }
+details.wl { padding-left: 13px; }
+details.wl > summary { cursor: pointer; list-style: none; }
+details.wl > summary::-webkit-details-marker { display: none; }
+details.wl > summary::after {
+  content: '+'; float: right; font-size: 15px; color: var(--text-3); line-height: 1.2;
+}
+details.wl[open] > summary::after { content: '−'; }
+details.wl > summary:hover .tt { color: var(--accent); }
+.more-hint { display: block; margin-top: 5px; font-size: 11px; color: var(--text-3); }
+.wl-extra { padding-top: 4px; }
+.wl-more { margin-top: 8px; }
+.wl-more > summary {
+  cursor: pointer; font-size: 11.5px; color: var(--text-3);
+  display: inline-block; padding: 2px 0;
+}
+.wl-more > summary:hover { color: var(--accent); }
+.vmeta {
+  margin-top: 6px; font-size: 11px; line-height: 1.6; color: var(--text-3);
+  overflow-wrap: anywhere;
+}
+.vmeta a { color: var(--accent); }
+
 /* ============ 热度榜 ============ */
 .hot { list-style: none; margin: 0; padding: 0; }
 .hot li {
@@ -975,18 +1007,22 @@ html.force-desktop .g6 { grid-template-columns: repeat(6, 1fr); }
 html.force-desktop .g4 { grid-template-columns: repeat(4, 1fr); }
 html.force-desktop .g3 { grid-template-columns: repeat(3, 1fr); }
 html.force-desktop .g2 { grid-template-columns: repeat(2, 1fr); }
-html.force-desktop .snap-grid { grid-template-columns: repeat(6, 1fr); }
+html.force-desktop .snap-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 html.force-desktop .act3 { grid-template-columns: repeat(3, 1fr); }
 html.force-desktop .form { grid-template-columns: repeat(4, 1fr); }
 html.force-desktop .kv { grid-template-columns: repeat(4, 1fr); }
 html.force-desktop .pos-row { grid-template-columns: 1.1fr .9fr .9fr .9fr 1fr auto; }
 html.force-desktop .pos-row .hide { display: flex !important; }
-/* 手机窄屏即使切了「电脑版」也不能把 6 列挤成每列 50px（中文竖排、数字截断） */
+/* 手机窄屏即使切了「电脑版」也不能把 6 列挤成每列 50px（中文竖排、数字截断）。
+   390px 下改成两列，每张卡只留指标名 / 读数 / 变化，完整解释点开看。 */
 @media (max-width: 560px) {
-  html.force-desktop .snap-grid { grid-template-columns: repeat(3, 1fr); }
+  html.force-desktop .snap-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   html.force-desktop .g6 { grid-template-columns: repeat(2, 1fr); }
   html.force-desktop .g4 { grid-template-columns: repeat(2, 1fr); }
   html.force-desktop .wd-grid { grid-template-columns: 1fr !important; }
+  .snap-card { padding: 10px 11px; }
+  .snap-card .val { font-size: 17px; }
+  .snap-card .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
 
 .hide { display: none !important; }
