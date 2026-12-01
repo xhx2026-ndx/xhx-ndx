@@ -64,6 +64,42 @@
     return fmt(v, 0) + ' 亿美元';
   }
   function $(id) { return document.getElementById(id); }
+
+  /* ---------------- 全站同一个数字：NDX 到首笔买点的距离 ----------------
+     只在这里算一次。各区块文案统一写 {NDX_GAP}，渲染时替换成同一句话。
+     旧稿里「差 7.8%」是隔夜残留，「差 6.4%」是当天数，两个并存会让人不知道信哪个。 */
+  var NDX_BUY = 28800;
+  function ndxValue() {
+    var a = (M.indices || []).filter(function (x) { return x.key === 'usNDX'; });
+    return a.length ? a[0].value : null;
+  }
+  function upsideTo(level, px) {
+    return (px && level) ? (level / px - 1) * 100 : null;
+  }
+  function ndxGapText() {
+    var g = upsideTo(NDX_BUY, ndxValue());
+    if (g == null) return '从现价到 28,800 还差多少暂无数据';
+    return '从现价到 28,800 还需上涨约 ' + g.toFixed(1) + '%';
+  }
+  function gapFill(s) {
+    var phrase = ndxGapText();
+    return String(s == null ? '' : s)
+      .replace(/\{NDX_GAP\}/g, phrase)
+      /* 老稿写法也统一改写，防止每日换稿又把写死的百分比带回来 */
+      .replace(/距\s*28,?800\s*差\s*[\d.]+\s*%/g, phrase)
+      .replace(/NDX\s*离\s*28,?800\s*还有\s*[\d.]+\s*%/g, phrase)
+      .replace(/NDX\s*距(?:首笔)?买点\s*28,?800\s*(?:还)?差\s*[\d.]+\s*%/g, phrase)
+      .replace(/(^|[，,])差\s*[\d.]+\s*%(?=，首笔未触发)/g, '$1' + phrase);
+  }
+
+  /* 判断的稳定 ID：优先用数据里的 id；没有就用标题算一个短哈希。
+     换稿、调顺序都不会让旧的验证标记挂到新判断上。 */
+  function stableTextId(prefix, s) {
+    var str = String(s || ''), h = 0;
+    for (var i = 0; i < str.length; i++) { h = ((h << 5) - h + str.charCodeAt(i)) | 0; }
+    return prefix + '-' + Math.abs(h).toString(36);
+  }
+
   function svgSpark(data, up) {
     if (!data || data.length < 2) return '';
     var vals = data.map(function (d) { return d.c != null ? d.c : d; });
@@ -453,9 +489,15 @@
         : '<span class="' + cls(vix.pct) + '">' + pct(vix.pct) + '</span>　低于15安心 / 20以上紧张',
       'VIX 衡量的是「买保险的人有没有变多」。它低说明市场不慌，但也意味着保险便宜——一旦出事，波动率从低位跳得更快。<br>' + freshTag(fVix));
 
+    /* 手机首屏只放「指标名 + 读数 + 变化」：完整数值与日期留在点开详情里。
+       从 macro 的 value 里抠出百分数与 bp，不新造数字。 */
+    var ustRaw = ust ? String(ust.value) : '';
+    var ustVal = (ustRaw.match(/[\d.]+%/) || [ustRaw])[0] || '—';
+    var ustBp = (ustRaw.match(/[+-]?\d+(?:\.\d+)?bp/) || [])[0] || '';
     c += snapCard('10Y 美债', 'manual',
-      ust ? esc(ust.value) : '—', ust ? esc(ust.prev || '') : '',
-      ust ? esc(ust.meaning) + '<br><b>对市场：</b>' + esc(ust.impact)
+      esc(ustVal), ustBp ? '<span class="' + cls(parseFloat(ustBp)) + '">' + esc(ustBp) + '</span>' : esc(ust.prev || ''),
+      ust ? '<b>完整读数：</b>' + esc(ust.value) + '　' + esc(ust.time)
+          + '<br>' + esc(ust.meaning) + '<br><b>对市场：</b>' + esc(ust.impact)
           + '<br>' + freshTag(freshness(null, { manual: ust.time })) : '宏观数据缺失');
 
     c += snapCard('美元 DXY', (dxy && dxy.pct > 0) ? 'up' : (dxy && dxy.pct < 0) ? 'down' : 'closed',
@@ -464,10 +506,17 @@
       '美元强 = 全球的钱往美国跑，通常伴随美债收益率上行。对美股是双刃剑：'
       + '资金回流利好流动性，但会压低跨国企业海外收入的折算值。<br>' + freshTag(fDxy));
 
+    /* 首屏只放「月-日 时:分」，完整北京时间放点开详情里，避免 390px 下把网格撑宽 */
+    var evWhen = '—';
+    if (ev) {
+      var bm = String(watchWhen(ev.w)).match(/(\d{1,2}-\d{1,2}\s+\d{2}:\d{2})/);
+      evWhen = bm ? bm[1] : String(ev.w.date || '');
+    }
     c += snapCard('下次事件', 'delayed',
-      ev ? String(ev.w.date).replace(/（.*?）/g, '').slice(0, 6) : '—',
-      ev ? esc(ev.w.t) : '暂无',
-      ev ? '<b>为什么重要：</b>' + esc(ev.w.w) + '<br><b>应对：</b>' + esc(ev.w.a)
+      esc(evWhen),
+      ev ? '北京 · ' + esc(ev.w.t) : '暂无',
+      ev ? '<b>北京时间：</b>' + esc(watchWhen(ev.w)) + '<br><b>看什么：</b>' + richText(gapFill(ev.w.a))
+          + '<br><b>为什么重要：</b>' + esc(ev.w.w)
           + (ev.w.priced ? '<br><b>已定价程度：</b>' + esc(ev.w.priced) : '') : '');
 
     $('snap').innerHTML = '<div class="snap"><div class="snap-hd">'
@@ -501,7 +550,7 @@
     var doIt = pos >= 58
       ? '维持或小幅加仓，优先加「现在就在赚钱」的标的，少碰纯靠远期故事撑估值的公司。'
       : '以防守为主：把最依赖远期利润的仓位降下来，等 10 年期美债跌回 4.8% 下方再谈加仓。';
-    var watch2 = '盯两个数字：<b>NDX 能否收站 28800（现在差 7.8%）</b>、'
+    var watch2 = '盯两个数字：<b>NDX ' + gapFill('{NDX_GAP}') + '</b>、'
       + '<b>10 年期美债能否跌回 4.8%</b>。前者到了才买首笔；两个同时发生才算宽松被证实。';
 
     $('act3').innerHTML =
@@ -515,6 +564,13 @@
      ============================================================ */
                                                                                                           var TODAY_TOP3 = [
   {
+    "id": "oil-1201",
+    "d": "2026-12-01",
+    "dl": "2026-12-10",
+    "srcs": [
+      {"name": "路透（11-30）", "url": "https://live.euronext.com/en/financial-news/oil-falls-and-marks-first-monthly-loss-june-middle-east-exports"},
+      {"name": "央视（11-30）", "url": "https://news.qq.com/rain/a/20261130A0ATZM00"}
+    ],
     "t": "11月油价五个月来首次月跌",
     "a": "11-30布油1月合约结算95.66美元涨0.22%，更活跃的2月合约90.44；WTI82.40跌0.82%。路透：11月布油跌近19%。(路透/每经12-01)",
     "b": "伊朗称海峡继续关闭、29日三船触雷；美军称在布雷前打掉伊朗无人艇、主航道无水雷。海湾原油出口没断，Kpler估9-10月日均约1500万桶。",
@@ -522,6 +578,13 @@
     "v": "布油2月合约连2天站95算溢价回来；跌破87算过剩主导；真断供则门槛作废。"
   },
   {
+    "id": "fed-1201",
+    "d": "2026-12-01",
+    "dl": "2026-12-10",
+    "srcs": [
+      {"name": "新浪财经（11-30）", "url": "https://finance.sina.com.cn/money/forex/hbfx/2026-11-30/doc-inkannmt0124689.shtml"},
+      {"name": "汇通网（11-30）", "url": "https://gold.fx678.com/content/202611301408569113.shtml"}
+    ],
     "t": "加息概率99.9%，代价转到长端",
     "a": "CME 11-30：12月加25bp概率99.9%、不加0.1%；另一口径接近99%，明年1月再加64%。(新浪财经/汇通网11-30)",
     "b": "官员静默，沃勒提过加50bp、库克称紧缩不够，威廉姆斯主张循序渐进。11-30美债2Y4.758%升5.19bp、10Y4.956%升2.4bp、30Y5.336%升1.25bp。(每经12-01)",
@@ -529,9 +592,16 @@
     "v": "12月真加50bp或点阵图指向2027至少两次加息算超预期；10Y站上5%确认长端压力。"
   },
   {
+    "id": "ndx-1201",
+    "d": "2026-12-01",
+    "dl": "2026-12-10",
+    "srcs": [
+      {"name": "每日经济新闻（12-01）", "url": "https://www.nbd.com.cn/articles/2026-12-01/4663652.html"},
+      {"name": "证券时报（11-30）", "url": "https://stcn.com/article/detail/4358554.html"}
+    ],
     "t": "11月收官：单日反弹，月线仍跌",
     "a": "11-30纳指涨1.45%、标普7344.73涨0.64%、道指50823.73涨0.09%；费半涨2.74%。(每经12-01)",
-    "b": "NDX27065.43涨1.27%，距28800差6.4%；SOXX137.91涨2.86%、RSI44.6；SQQQ44.23跌3.34%。11月纳指累跌3.77%、英伟达跌超25%。",
+    "b": "NDX27065.43涨1.27%，{NDX_GAP}；SOXX137.91涨2.86%、RSI44.6；SQQQ44.23跌3.34%。11月纳指累跌3.77%、英伟达跌超25%。",
     "c": "看NDX能否收站28800、SOXX能否连3天站133.76、12-03黄仁勋参议院听证。",
     "v": "NDX收站28800且VIX回18下才算确认；VIX21.95仍高于17.6；再破24970算反弹失败。"
   }
@@ -540,7 +610,7 @@
 
 var TRADE_LOGIC = {
   "focus": [
-    "NDX27065.43涨1.27%，距28800差6.4%；11月纳指累跌3.77%，月线两连跌。",
+    "NDX27065.43涨1.27%，{NDX_GAP}；11月纳指累跌3.77%，月线两连跌。",
     "SOXX137.91涨2.86%，站回5日线133.76与10日线135.47；RSI44.6。",
     "29日三船触雷、伊朗称海峡继续关闭；但海湾出口没断，布油2月合约90.44。",
     "11-30美债2Y4.758%、10Y4.956%、30Y5.336%全升；10Y距5%只差4.4bp。",
@@ -554,7 +624,7 @@ var TRADE_LOGIC = {
     "反向证据：三船触雷但油价月跌；英伟达单日涨1.37%但11月跌超25%。"
   ],
   "tips": [
-    "NDX离28800还有6.4%，一天涨1%不等于买点到了。",
+    "{NDX_GAP}，一天涨1%不等于买点到了。",
     "SOXX刚站回5日线第1天，连3天且NDX到28800才算数。",
     "10Y4.956%离5%只差4.4bp，股市涨不代表钱变便宜。",
     "油轮触雷油价还月跌，地缘没变成价格就别追油。",
@@ -591,7 +661,7 @@ var PLAYBOOK = [
         "act": "清仓（已持仓）"
       }
     ],
-    "now": "11-30收27065.43涨1.27%，距28800差6.4%；VIX21.95跌7.81%。",
+    "now": "11-30收27065.43涨1.27%，{NDX_GAP}；VIX21.95跌7.81%。",
     "buy": "不追反弹。NDX收站28800且VIX回18下才买首笔；11月月线还跌3.77%。",
     "sell": "已持仓：站29500减1/3、30500再减1/3；没到29500不动。",
     "stop": "已持仓才减仓：收破24970（11-25盘中低）清仓；没持仓无需减。",
@@ -709,7 +779,7 @@ var WATCH_LIST = [
     "t": "纳指11月累跌3.77%",
     "w": "11-30纳指涨1.45%、NDX27065.43涨1.27%，月线两连跌。",
     "a": "看NDX能否收站28800、VIX能否回18下。",
-    "priced": "差6.4%，首笔未触发。",
+    "priced": "{NDX_GAP}，首笔未触发。",
     "asym": "向上需确认，向下破位快。"
   },
   {
@@ -734,6 +804,7 @@ var WATCH_LIST = [
   },
   {
     "date": "12-08",
+    "bj": "2026-12-10 03:00 北京时间（出利率决议）",
     "tag": "日历·FOMC",
     "hi": "hi",
     "t": "FOMC 12-08/09议息",
@@ -744,6 +815,7 @@ var WATCH_LIST = [
   },
   {
     "date": "2027-01-10",
+    "bj": "2027-01-10 12:00 北京时间（美东 01-09 23:59 到期）",
     "tag": "日历·到期日",
     "hi": "hi",
     "t": "对华关税暂停期到期",
@@ -1157,19 +1229,19 @@ function marketSection() {
         var lv = (x.levels || []).map(function (l) {
           if (px == null || !l.p) return '';
           var hit = l.dir === 'up' ? (px >= l.p) : (px <= l.p);
-          var gap = ((l.p / px - 1) * 100).toFixed(1);
+          var gap = Math.abs((l.p / px - 1) * 100).toFixed(1);
           var tag = hit ? '<span class="pill down">已触发</span>'
-            : '<span class="pill grey">距 ' + gap + '%</span>';
+            : '<span class="pill grey">' + (l.dir === 'up' ? '还需涨 ' : '还需跌 ') + gap + '%</span>';
           return '<div class="lv">' + tag + ' <b>' + fmt(l.p) + '</b> ' + esc(l.act) + '</div>';
         }).join('');
         return '<div class="thing"><div class="hd"><span class="rk">' + (i + 1) + '</span>'
           + '<div class="tt">' + esc(x.name) + ' · ' + esc(x.price) + '</div></div><div class="bd">'
           + (lv ? '<div class="lvbox">' + lv + '</div>' : '')
-          + '<div class="row"><b>结论</b><p>' + richText(x.now) + '</p></div>'
-          + '<div class="row c"><b>怎么买</b><p>' + richText(x.buy) + '</p></div>'
-          + '<div class="row b"><b>止盈</b><p>' + richText(x.sell) + '</p></div>'
-          + '<div class="row"><b>止损</b><p>' + richText(x.stop) + '</p></div>'
-          + '<div class="row v"><b>注意</b><p>' + richText(x.warn) + '</p></div>'
+          + '<div class="row"><b>结论</b><p>' + richText(gapFill(x.now)) + '</p></div>'
+          + '<div class="row c"><b>怎么买</b><p>' + richText(gapFill(x.buy)) + '</p></div>'
+          + '<div class="row b"><b>止盈</b><p>' + richText(gapFill(x.sell)) + '</p></div>'
+          + '<div class="row"><b>止损</b><p>' + richText(gapFill(x.stop)) + '</p></div>'
+          + '<div class="row v"><b>注意</b><p>' + richText(gapFill(x.warn)) + '</p></div>'
           + '</div></div>';
       }).join('');
   }
@@ -1179,10 +1251,10 @@ function marketSection() {
       return '<div class="thing">'
         + '<div class="hd"><span class="rk">' + (i + 1) + '</span><div class="tt">' + esc(x.t) + '</div></div>'
         + '<div class="bd">'
-        + '<div class="row"><b>发生了什么</b><p>' + esc(x.a) + '</p></div>'
-        + '<div class="row b"><b>为什么重要</b><p>' + esc(x.b) + '</p></div>'
-        + '<div class="row c"><b>接下来关注</b><p>' + esc(x.c) + '</p></div>'
-        + (x.v ? '<div class="row v"><b>可证伪验证点</b><p>' + esc(x.v) + '</p></div>' : '')
+        + '<div class="row"><b>发生了什么</b><p>' + esc(gapFill(x.a)) + '</p></div>'
+        + '<div class="row b"><b>为什么重要</b><p>' + esc(gapFill(x.b)) + '</p></div>'
+        + '<div class="row c"><b>接下来关注</b><p>' + esc(gapFill(x.c)) + '</p></div>'
+        + (x.v ? '<div class="row v"><b>可证伪验证点</b><p>' + esc(gapFill(x.v)) + '</p></div>' : '')
         + '</div></div>';
     }).join('');
   }
@@ -1194,7 +1266,7 @@ function marketSection() {
     function block(title, arr, cls2) {
       return '<div class="card"><h3 style="margin:0 0 10px;font-size:15px">' + esc(title) + '</h3>'
         + '<ul style="margin:0;padding-left:18px;font-size:13.5px;color:var(--text-2)' + (cls2 || '') + '">'
-        + arr.map(function (x) { return '<li style="margin-bottom:7px">' + richText(x) + '</li>'; }).join('')
+        + arr.map(function (x) { return '<li style="margin-bottom:7px">' + richText(gapFill(x)) + '</li>'; }).join('')
         + '</ul></div>';
     }
     var flowDate = (M.asOf || '').slice(0, 10);
@@ -1208,7 +1280,7 @@ function marketSection() {
       '<div class="card" style="border-left:4px solid var(--warn)">'
       + '<h3 style="margin:0 0 10px;font-size:15px">新手提示</h3>'
       + '<ul style="margin:0;padding-left:18px;font-size:13.5px;color:var(--text-2)">'
-      + TRADE_LOGIC.tips.map(function (x) { return '<li style="margin-bottom:7px">' + richText(x) + '</li>'; }).join('')
+      + TRADE_LOGIC.tips.map(function (x) { return '<li style="margin-bottom:7px">' + richText(gapFill(x)) + '</li>'; }).join('')
       + '</ul></div>';
   }
 
@@ -1251,11 +1323,30 @@ function marketSection() {
   function verifyTrackSection() {
     var marks = LS.get('vmark', {});
     var rows = [];
-    (TODAY_TOP3 || []).forEach(function (x, i) {
-      if (x.v) rows.push({ id: 't3-' + i, src: '三件大事', title: x.t, v: x.v });
+    var dataDate = (M.asOf || '').slice(0, 10);
+    function srcLinks(arr) {
+      if (!arr || !arr.length) return '无链接';
+      return arr.slice(0, 3).map(function (s) {
+        var u = safeUrl(s.url);
+        return u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">'
+          + esc(s.name) + '</a>' : esc(s.name);
+      }).join(' · ');
+    }
+    /* ID 跟着判断走，不再跟「第几条」走。换稿、插队、调顺序都不会串标。 */
+    (TODAY_TOP3 || []).forEach(function (x) {
+      if (x.v) rows.push({
+        id: x.id ? String(x.id) : stableTextId('t3', x.t),
+        src: '三件大事', title: x.t, v: x.v,
+        date: x.d || dataDate, deadline: x.dl || '', sources: x.srcs || []
+      });
     });
     (EV.items || []).forEach(function (e) {
-      if (e.verify) rows.push({ id: 'ev-' + e.id, src: '世界局势 · ' + e.region, title: e.title, v: e.verify });
+      if (e.verify) rows.push({
+        id: 'ev-' + e.id, src: '世界局势 · ' + e.region,
+        title: e.title, v: e.verify,
+        date: e.updated || dataDate, deadline: '',
+        sources: e.sources || []
+      });
     });
     if (!rows.length) { $('vtrack').innerHTML = ''; return; }
 
@@ -1269,7 +1360,7 @@ function marketSection() {
       + '<span class="pill grey">已标记 ' + done + ' / ' + rows.length + '</span>'
       + '<span class="pill info">命中率 ' + hit + '（对 ' + okN + ' / 错 ' + noN + '）</span>'
       + '<span style="font-size:12.5px;color:var(--text-3)">'
-      + '判断写出来就必须能被证伪——三个月后回看这张表，比任何观点都值钱</span></div>'
+      + '每条判断都有固定 ID、判断日期、验证期限和来源链接。换稿调序不会串标</span></div>'
       + '<div class="tbl-scroll"><table class="tbl vtbl">'
       + '<thead><tr><th style="width:84px">状态</th><th style="width:110px">来源</th><th>验证点（达到什么数字算对 / 算错）</th></tr></thead><tbody>';
     rows.forEach(function (r) {
@@ -1283,9 +1374,12 @@ function marketSection() {
         + '<option value="ok"' + (m === 'ok' ? ' selected' : '') + '>已验证</option>'
         + '<option value="no"' + (m === 'no' ? ' selected' : '') + '>被证伪</option>'
         + '</select></td>'
-        + '<td class="src-td" style="font-size:12.5px;color:var(--text-3)">' + esc(r.src) + '</td>'
+        + '<td class="src-td" style="font-size:12.5px;color:var(--text-3)">' + esc(r.src)
+        + '<div class="vmeta">ID ' + esc(r.id) + '</div></td>'
         + '<td><b style="font-size:13px">' + esc(r.title) + '</b>'
-        + '<div style="font-size:12.5px;color:var(--text-2);margin-top:4px">' + richText(r.v) + '</div></td></tr>';
+        + '<div style="font-size:12.5px;color:var(--text-2);margin-top:4px">' + richText(gapFill(r.v)) + '</div>'
+        + '<div class="vmeta">判断 ' + esc(r.date || '—') + ' · 验证期限 '
+        + esc(r.deadline || '未设') + '<br>来源 ' + srcLinks(r.sources) + '</div></td></tr>';
     });
     h += '</tbody></table></div>'
       + '<div style="font-size:12.5px;color:var(--text-3);margin-top:10px">'
@@ -1347,24 +1441,69 @@ function marketSection() {
   /* ============================================================
      ⑤ 关注清单
      ============================================================ */
+  /* 关注清单：有明确日期的排最前（按北京时间先后），持续跟踪项收在下面。
+     两条吸附栏会遮标题，所以日历项直接把北京时刻写在日期行里。 */
+  function watchDate(x) {
+    var s = String(x.date || '');
+    var m = s.match(/(?:(\d{4})[年\-\/])?(\d{1,2})[月\-\/](\d{1,2})/);
+    if (!m) return null;
+    var now = new Date(), y = now.getFullYear(), yy = m[1] ? +m[1] : y;
+    var d = new Date(yy, +m[2] - 1, +m[3], 9, 30, 0);
+    if (!m[1] && d.getTime() < new Date(y, now.getMonth(), now.getDate()).getTime()) {
+      d = new Date(yy + 1, +m[2] - 1, +m[3], 9, 30, 0);
+    }
+    return d;
+  }
+  function watchIsCalendar(x) { return /^日历/.test(String(x.tag || '')); }
+  function watchWhen(x) {
+    if (x.bj) return String(x.bj);
+    return String(x.date || '') + '（北京时间待确认）';
+  }
+  function watchHi(x) { return x.hi === 'hi' ? 'hi' : x.hi === 'md' ? 'md' : ''; }
+  function watchExtra(x) {
+    return '<div class="bd">' + (x.w ? '<b>为什么重要：</b>' + richText(gapFill(x.w)) : '') + '</div>'
+      + (x.priced ? '<div class="ac pr"><b>已定价程度：</b>' + esc(gapFill(x.priced)) + '</div>' : '')
+      + (x.asym ? '<div class="ac as"><b>非对称性：</b>' + esc(gapFill(x.asym)) + '</div>' : '');
+  }
   function watchSection() {
-    $('wl').innerHTML = '<div class="card">' + WATCH_LIST.map(function (x) {
-      return '<div class="wl ' + (x.hi === 'hi' ? 'hi' : x.hi === 'md' ? 'md' : '') + '">'
+    var now = Date.now(), cal = [], track = [];
+    (WATCH_LIST || []).forEach(function (x) {
+      var d = watchDate(x);
+      if (watchIsCalendar(x) && d && d.getTime() > now) cal.push({ x: x, d: d });
+      else track.push(x);
+    });
+    cal.sort(function (a, b) { return a.d.getTime() - b.d.getTime(); });
+
+    var h = '<div class="card">'
+      + '<div class="wl-grp">接下来 · 有明确日期（按北京时间排）</div>';
+    h += cal.length ? cal.map(function (o) {
+      var x = o.x;
+      return '<div class="wl cal ' + watchHi(x) + '">'
+        + '<div class="dt">' + esc(watchWhen(x)) + '</div>'
+        + '<div class="tt">' + esc(gapFill(x.t)) + '</div>'
+        + '<div class="bd"><b>看什么：</b>' + richText(gapFill(x.a)) + '</div>'
+        + '<details class="wl-more"><summary>为什么重要 / 已定价程度 / 非对称性</summary>'
+        + watchExtra(x) + '</details></div>';
+    }).join('') : '<div class="empty">暂无未来的日历事件。</div>';
+
+    h += '<div class="wl-grp">持续跟踪 · 点开看细节</div>';
+    h += track.map(function (x) {
+      return '<details class="wl track ' + watchHi(x) + '"><summary>'
         + '<div class="dt">' + esc(x.date) + '　·　' + esc(x.tag) + '</div>'
-        + '<div class="tt">' + esc(x.t) + '</div>'
-        + '<div class="bd"><b>为什么重要：</b>' + richText(x.w) + '</div>'
-        + '<div class="ac"><b>影响与应对：</b>' + richText(x.a) + '</div>'
-        + (x.priced ? '<div class="ac pr"><b>已定价程度：</b>' + esc(x.priced) + '</div>' : '')
-        + (x.asym ? '<div class="ac as"><b>非对称性：</b>' + esc(x.asym) + '</div>' : '')
-        + '</div>';
-    }).join('') + '</div>';
+        + '<div class="tt">' + esc(gapFill(x.t)) + '</div>'
+        + '<div class="bd"><b>触发条件：</b>' + richText(gapFill(x.a)) + '</div>'
+        + '<span class="more-hint">点开看已定价程度 / 非对称性</span>'
+        + '</summary><div class="wl-extra">' + watchExtra(x) + '</div></details>';
+    }).join('');
+    h += '</div>';
+    $('wl').innerHTML = h;
   }
 
   /* ============================================================
      ⑥ 宏观画像
      ============================================================ */
   function macroSection() {
-    var h = '<div class="callout"><h3>' + esc(MAC.headline || '') + '</h3><p>' + richText(MAC.summary || '') + '</p></div>';
+    var h = '<div class="callout"><h3>' + esc(gapFill(MAC.headline || '')) + '</h3><p>' + richText(gapFill(MAC.summary || '')) + '</p></div>';
 
     /* 实时读数条：宏观指标是人工核校的（可能滞后一天），这一栏补上当下的真实报价 */
     var cm = M.commodities || [], cr = M.crypto || [];
@@ -1569,7 +1708,7 @@ function marketSection() {
        这里用 richText()：先转义再放行受控的 <b>/<i>/<em>/<strong>，
        保留安全防护的同时让加粗正常生效。 */
     h += '<h4 style="margin:16px 0 6px;font-size:13.5px;color:var(--accent)">发生了什么</h4><p>' + richText(e.summary) + '</p>';
-    h += '<h4 style="margin:16px 0 6px;font-size:13.5px;color:var(--accent)">为什么重要</h4><p>' + richText(e.why) + '</p>';
+    h += '<h4 style="margin:16px 0 6px;font-size:13.5px;color:var(--accent)">为什么重要</h4><p>' + richText(gapFill(e.why)) + '</p>';
 
     h += '<h4>对美股的影响链条（用大白话讲）</h4>' + chainFlow(e.chain);
 
@@ -1585,7 +1724,7 @@ function marketSection() {
     h += '<h4 style="margin:16px 0 6px;font-size:13.5px;color:var(--accent)">接下来关注什么</h4><p>' + richText(e.watch) + '</p>';
 
     if (e.verify) {
-      h += '<div class="callout" style="margin-top:12px"><h3>可证伪的验证点</h3><p>' + richText(e.verify) + '</p></div>';
+      h += '<div class="callout" style="margin-top:12px"><h3>可证伪的验证点</h3><p>' + richText(gapFill(e.verify)) + '</p></div>';
     }
 
     h += '<div class="src">来源：' + (e.sources || []).map(function (s) {
@@ -1661,8 +1800,9 @@ function marketSection() {
     if (!bar) return;
     renderMinibar();
     var on = false;
-    function upd() {
-      var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+    function upd(yOverride) {
+      var y = yOverride != null ? yOverride
+        : (window.pageYOffset || document.documentElement.scrollTop || 0);
       var should = y > 240;
       if (should !== on) {
         on = should;
@@ -1670,7 +1810,9 @@ function marketSection() {
         document.documentElement.style.setProperty('--nav-top', on ? '40px' : '0px');
       }
     }
-    window.addEventListener('scroll', upd, { passive: true });
+    /* 分享链接定位时要先按目标位置把状态栏摆好，否则偏移量会少算一条栏的高度 */
+    App.syncMinibar = upd;
+    window.addEventListener('scroll', function () { upd(); }, { passive: true });
     upd();
     setInterval(function () { if (on) renderMinibar(); }, 60000);
   }
@@ -1747,6 +1889,45 @@ function marketSection() {
     }
   }
 
+  /* ---------------- 分享链接定位 ----------------
+     原实现完全没有接管 location.hash：浏览器在 HTML 骨架阶段就按 #watch 跳了一次，
+     那时下面的模块还是空的；等 JS 把内容渲染完，整页被撑长，视口就停在「大事」附近。
+     现在等所有模块渲染完再定位，并按两条吸附栏的真实高度让开标题。 */
+  function stickyOffsetAt(targetY) {
+    var nav = $('nav-wrap'), bar = $('minibar');
+    var navH = nav ? nav.getBoundingClientRect().height : 0;
+    var barH = bar ? bar.getBoundingClientRect().height : 0;
+    var showBar = bar && (targetY > 240 || bar.classList.contains('on'));
+    return navH + (showBar ? barH : 0) + 12;
+  }
+  function scrollToHash(hash, smooth) {
+    var raw = String(hash || '').replace(/^#/, '');
+    if (!raw) return;
+    var el;
+    try { el = document.getElementById(decodeURIComponent(raw)); }
+    catch (e) { el = document.getElementById(raw); }
+    if (!el) return;
+    var y = (window.pageYOffset || document.documentElement.scrollTop || 0)
+      + el.getBoundingClientRect().top;
+    var target = Math.max(0, y - stickyOffsetAt(y));
+    if (App.syncMinibar) App.syncMinibar(target);
+    try { window.scrollTo({ top: target, behavior: smooth ? 'smooth' : 'auto' }); }
+    catch (e) { window.scrollTo(0, target); }
+  }
+  function setupHashNav() {
+    var links = document.querySelectorAll('.nav-in a[href^="#"]');
+    Array.prototype.forEach.call(links, function (a) {
+      a.addEventListener('click', function (e) {
+        var href = a.getAttribute('href');
+        e.preventDefault();
+        if (history.pushState) { history.pushState(null, '', href); scrollToHash(href, true); }
+        else { location.hash = href; } // 老浏览器交给 hashchange 兜底
+      });
+    });
+    window.addEventListener('hashchange', function () { scrollToHash(location.hash, true); });
+    window.addEventListener('popstate', function () { scrollToHash(location.hash, true); });
+  }
+
   /* ---------------- 启动 ---------------- */
   function boot() {
     if (!M.asOf) {
@@ -1759,6 +1940,7 @@ function marketSection() {
     }
     initTheme();
     initView();
+    setupHashNav();
     /* 无痕/隐私模式检测：明确告知用户「改动不会被保存」，
        否则验证点标记会在刷新后静默消失 */
     if (!LS.probe()) {
@@ -1786,6 +1968,12 @@ function marketSection() {
       setupMinibar();
       setupNavFade();
       navSpy();
+      /* 内容全部渲染完才按 #hash 定位；早一步都会停在错误的位置 */
+      if (location.hash) {
+        (window.requestAnimationFrame || function (f) { setTimeout(f, 0); })(function () {
+          scrollToHash(location.hash, false);
+        });
+      }
       $('modal').addEventListener('click', function (e) { if (e.target === this) App.closeModal(); });
       /* 页面切到后台时释放地球的 GPU 资源，回来再恢复。
          dispose 之后必须能重建，否则用户切一次标签页地球就永久静止了。 */
