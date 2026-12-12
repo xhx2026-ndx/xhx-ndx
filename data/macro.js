@@ -1,7 +1,7 @@
 // 宏观画像数据：人工核校，每条带 source + time。
 window.MACRO_DATA = {
-  "asOf": "2026-12-12",
-  "headline": "四位美联储官员放鹰，1月加息概率78%；油价单日跌6%；芯片带反弹，三大指数周线仍跌。",
+  "asOf": "2026-12-13",
+  "headline": "四位美联储官员放鹰，1月加息概率82.7%；油价周跌7%后周末又传超级油轮触雷；美众议院过禁中国车法案。",
   "summary": "NDX26312.85、SOXX133.75、SQQQ47.46；10Y4.8831%、30Y5.2652%；WTI结算77.20、布油84.77；VIX23.24。",
   "groups": [
     {
@@ -22,13 +22,13 @@ window.MACRO_DATA = {
         {
           "key": "hike_prob",
           "name": "1月加息概率",
-          "value": "78.1%（12-11）",
-          "prev": "上期71%-80%。",
+          "value": "82.7%（12-11）",
+          "prev": "前一天75.8%；上期口径78.1%。",
           "time": "2026-12-12",
           "meaning": "期货反推的加息可能性。",
           "impact": "下次会议01-26/27。",
           "signal": "restrictive",
-          "source": "财联社",
+          "source": "新浪财经",
           "sourceTime": "12-12"
         },
         {
@@ -38,9 +38,9 @@ window.MACRO_DATA = {
           "prev": "古尔斯比：或需更快。",
           "time": "2026-12-11",
           "meaning": "决定2027路径预期。",
-          "impact": "沃勒倾向12月加25bp、1月再加。",
+          "impact": "交易员撤销2027超两次押注。",
           "signal": "restrictive",
-          "source": "金融界·FX168",
+          "source": "腾讯财经",
           "sourceTime": "12-12"
         },
         {
@@ -52,7 +52,7 @@ window.MACRO_DATA = {
           "meaning": "全球资产定价基准，上行压成长股。",
           "impact": "跌2.81bp；本周累计跌12.85bp。",
           "signal": "supportive",
-          "source": "新浪财经",
+          "source": "东财财富号",
           "sourceTime": "12-12"
         },
         {
@@ -64,18 +64,18 @@ window.MACRO_DATA = {
           "meaning": "超长期融资成本，反映通胀与供给。",
           "impact": "本周累计跌10.32bp。",
           "signal": "supportive",
-          "source": "新浪财经",
+          "source": "东财财富号",
           "sourceTime": "12-12"
         },
         {
           "name": "10Y与2Y美债",
           "value": "10Y4.8831%、2Y4.7526%",
-          "prev": "12-10为4.9112%、4.7523%。",
+          "prev": "12-10为4.9112%、4.756%。",
           "time": "2026-12-11尾盘",
           "meaning": "长端减短端，倒挂被视为衰退预警。",
-          "impact": "利差约+13.1bp，未倒挂。",
+          "impact": "利差约+13bp，未倒挂。",
           "signal": "neutral",
-          "source": "新浪财经",
+          "source": "东财财富号",
           "sourceTime": "12-12"
         }
       ]
@@ -150,7 +150,7 @@ window.MACRO_DATA = {
           "meaning": "AI芯片需求传到消费电子。",
           "impact": "他说涨价推力已超油价冲击。",
           "signal": "risk",
-          "source": "财联社",
+          "source": "腾讯财经",
           "sourceTime": "12-12"
         }
       ]
@@ -164,9 +164,9 @@ window.MACRO_DATA = {
           "prev": "89.70（12-09结算）",
           "time": "2026-12-11结算",
           "meaning": "全球油价基准，受通航与供需影响。",
-          "impact": "今晨84.43；政治降级预期抽走溢价。",
+          "impact": "今晨84.43；本周跌约7%。",
           "signal": "supportive",
-          "source": "新华社",
+          "source": "环球网",
           "sourceTime": "12-12"
         },
         {
@@ -175,7 +175,7 @@ window.MACRO_DATA = {
           "prev": "82.01（12-09结算）",
           "time": "2026-12-11结算",
           "meaning": "美国原油基准，与布油同向。",
-          "impact": "今晨76.82；IEA下调需求270万桶/日。",
+          "impact": "今晨76.82；周末超级油轮触雷。",
           "signal": "supportive",
           "source": "新华社",
           "sourceTime": "12-12"
@@ -184,34 +184,34 @@ window.MACRO_DATA = {
           "name": "COMEX 黄金（期货）",
           "value": "3754.47（今晨+0.23%）",
           "prev": "3703.39（12-11早）",
-          "time": "2026-12-12今晨",
+          "time": "2026-12-13今晨",
           "meaning": "避险资产，实际利率与美元走强会压它。",
           "impact": "现货12-11涨约1.16%。",
           "signal": "neutral",
           "source": "本站行情/中新经纬",
-          "sourceTime": "12-12"
+          "sourceTime": "12-13"
         },
         {
           "name": "美元指数",
           "value": "105.49（今晨-0.17%）",
           "prev": "105.677（12-11尾盘）",
-          "time": "2026-12-12今晨",
+          "time": "2026-12-13今晨",
           "meaning": "美元对六种货币的加权价，强美元压风险资产。",
           "impact": "仍在高位，回落幅度很小。",
           "signal": "risk",
           "source": "本站行情",
-          "sourceTime": "12-12"
+          "sourceTime": "12-13"
         },
         {
           "name": "比特币 BTC（风险偏好温度计）",
-          "value": "46920（今晨）",
+          "value": "46963（12-13）",
           "prev": "50433（12-11早）",
-          "time": "2026-12-12今晨",
+          "time": "2026-12-13",
           "meaning": "24小时交易的风险偏好温度计。",
-          "impact": "12-11继续走弱。",
+          "impact": "周末仍在低位，风险偏好没修复。",
           "signal": "risk",
           "source": "本站行情",
-          "sourceTime": "12-12"
+          "sourceTime": "12-13"
         },
         {
           "name": "VIX 与已实现波动率的落差",
@@ -230,7 +230,7 @@ window.MACRO_DATA = {
           "prev": "709.77（12-10收）",
           "time": "2026-12-11",
           "meaning": "美光是AI硬件景气的温度计。",
-          "impact": "成交额325亿居第二，存储链回涨。",
+          "impact": "成交额326亿居第二，存储链回涨。",
           "signal": "supportive",
           "source": "本站行情/东财",
           "sourceTime": "12-12"
@@ -252,11 +252,11 @@ window.MACRO_DATA = {
   "conclusion": [
     {
       "group": "1. 利率",
-      "text": "加息到4.00%-4.25%；1月概率78.1%；10Y4.8831%。"
+      "text": "加息到4.00%-4.25%；1月概率82.7%；10Y4.8831%。"
     },
     {
       "group": "2. 商品",
-      "text": "油价单日跌约6%，WTI结算77.20、布油84.77；地缘溢价退了。"
+      "text": "油价周跌约7%，WTI结算77.20、布油84.77；周末超级油轮又触雷。"
     },
     {
       "group": "3. 反弹",
@@ -264,7 +264,7 @@ window.MACRO_DATA = {
     },
     {
       "group": "4. 中美",
-      "text": "301最高20%仍是提案；01-10暂停到期、01-25听证。"
+      "text": "众议院过禁中国车法案；301最高20%仍提案，01-10暂停到期。"
     }
   ]
 };
