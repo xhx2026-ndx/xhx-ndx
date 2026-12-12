@@ -1,6 +1,6 @@
 // 自动生成，请勿手改。运行 `python3 refresh.py` 重新抓取。
 window.MARKET_DATA = {
- "asOf": "2026-12-12 20:31:26",
+ "asOf": "2026-12-13 07:30:41",
  "indices": [
   {
    "key": "usNDX",
@@ -291,18 +291,18 @@ window.MARKET_DATA = {
    "key": "btc_btcbtcusd",
    "name": "比特币 BTC",
    "value": 46962.88,
-   "high": 47857.14,
+   "high": 48287.99,
    "low": 46941.81,
-   "date": "2026-12-12",
+   "date": "2026-12-13",
    "note": "数据源未提供 24h 基准价，故不计算涨跌幅"
   },
   {
    "key": "btc_btcethusd",
    "name": "以太坊 ETH",
    "value": 1449.66,
-   "high": 1470.42,
+   "high": 1479.44,
    "low": 1449.23,
-   "date": "2026-12-12",
+   "date": "2026-12-13",
    "note": "数据源未提供 24h 基准价，故不计算涨跌幅"
   }
  ],
